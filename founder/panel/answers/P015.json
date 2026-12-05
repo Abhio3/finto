@@ -1,0 +1,13 @@
+{
+  "id": "P015",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "convenience",
+  "reason": "I already log my spends at night and the free tier covers basic daily tracking, so I have no reason to pay ₹149 in the first month for exports or backups. Plus, typing in 5 to 15 UPI payments manually every single day is going to feel like a chore pretty fast.",
+  "objection": "Manual entry for every UPI spend feels tedious after a week, and because there's zero SMS or notification reading, all 5 to 15 daily chai, grocery, and cab payments still have to be typed in by hand.",
+  "would_change_my_mind": "A super fast 2-tap quick-add widget or optional on-device UPI notification parsing that pre-fills the amount without sending data anywhere.",
+  "price_too_cheap": 29,
+  "price_cheap": 79,
+  "price_expensive": 199,
+  "price_too_expensive": 299
+}

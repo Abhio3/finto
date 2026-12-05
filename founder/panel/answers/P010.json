@@ -1,0 +1,13 @@
+{
+  "id": "P010",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "I make 5 to 15 UPI payments a day for chai, cabs, and groceries, and manually typing every single one into an offline app feels like extra work when my bank app and Google Sheets already cover what I need. Even though zero SMS permissions sounds great on the Data Safety label, I wouldn't pay ₹149 without seeing plenty of real 1-star and 5-star Play Store reviews first.",
+  "objection": "Logging 5 to 15 small UPI spends manually every day is tedious, and I don't pay upfront for a finance app before checking real user reviews on backup reliability.",
+  "would_change_my_mind": "Strong Play Store reviews confirming encrypted local backups actually restore cleanly, plus a quick way to log or import daily UPI spends without typing each one from scratch.",
+  "price_too_cheap": 29,
+  "price_cheap": 99,
+  "price_expensive": 249,
+  "price_too_expensive": 499
+}

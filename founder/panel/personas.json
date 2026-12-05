@@ -1,0 +1,222 @@
+[
+ {
+  "id": "P001",
+  "name": "Marco",
+  "age": 33,
+  "segment": "Mid-career EMI & saver",
+  "income": 1266000,
+  "behaviour": "Manual spreadsheet keeper",
+  "behaviour_how": "Tracks monthly salary, EMIs, and RD/FD/Gold in Google Sheets or Notes.",
+  "objection": "My bank app or Google Sheets already does enough",
+  "habit": "you put part of your savings into an RD, FD, or Gold"
+ },
+ {
+  "id": "P002",
+  "name": "Idris",
+  "age": 27,
+  "segment": "Mid-career EMI & saver",
+  "income": 1425000,
+  "behaviour": "Privacy-first switcher",
+  "behaviour_how": "Uninstalled SMS-reading finance apps after loan spam or data-sharing concerns.",
+  "objection": "Manual entry for every UPI spend feels tedious after a week",
+  "habit": "you pay 1 or 2 monthly EMIs and check your remaining salary mid-month"
+ },
+ {
+  "id": "P003",
+  "name": "Chloe",
+  "age": 31,
+  "segment": "Mid-career EMI & saver",
+  "income": 942000,
+  "behaviour": "Manual spreadsheet keeper",
+  "behaviour_how": "Tracks monthly salary, EMIs, and RD/FD/Gold in Google Sheets or Notes.",
+  "objection": "My bank app or Google Sheets already does enough",
+  "habit": "you dislike apps that ask for SMS permissions or push loan offers"
+ },
+ {
+  "id": "P004",
+  "name": "Alma",
+  "age": 33,
+  "segment": "Early-career salaried",
+  "income": 517000,
+  "behaviour": "Free-app loyalist",
+  "behaviour_how": "Uses free Play Store apps and rarely pays for utilities unless a one-time unlock feels worth it.",
+  "objection": "Manual entry for every UPI spend feels tedious after a week",
+  "habit": "you pay 1 or 2 monthly EMIs and check your remaining salary mid-month"
+ },
+ {
+  "id": "P005",
+  "name": "Freya",
+  "age": 23,
+  "segment": "Freelancer / multi-income",
+  "income": 1423000,
+  "behaviour": "Privacy-first switcher",
+  "behaviour_how": "Uninstalled SMS-reading finance apps after loan spam or data-sharing concerns.",
+  "objection": "My bank app or Google Sheets already does enough",
+  "habit": "you put part of your savings into an RD, FD, or Gold"
+ },
+ {
+  "id": "P006",
+  "name": "Malik",
+  "age": 24,
+  "segment": "Early-career salaried",
+  "income": 681000,
+  "behaviour": "Manual spreadsheet keeper",
+  "behaviour_how": "Tracks monthly salary, EMIs, and RD/FD/Gold in Google Sheets or Notes.",
+  "objection": "Why pay ₹149 when free Play Store expense apps exist?",
+  "habit": "you dislike apps that ask for SMS permissions or push loan offers"
+ },
+ {
+  "id": "P007",
+  "name": "Callum",
+  "age": 39,
+  "segment": "Early-career salaried",
+  "income": 598000,
+  "behaviour": "Review & Data-Safety checker",
+  "behaviour_how": "Reads Play Store 1-star reviews and Data Safety labels before installing any money app.",
+  "objection": "My bank app or Google Sheets already does enough",
+  "habit": "you pay 1 or 2 monthly EMIs and check your remaining salary mid-month"
+ },
+ {
+  "id": "P008",
+  "name": "Noor",
+  "age": 25,
+  "segment": "Early-career salaried",
+  "income": 688000,
+  "behaviour": "Free-app loyalist",
+  "behaviour_how": "Uses free Play Store apps and rarely pays for utilities unless a one-time unlock feels worth it.",
+  "objection": "I don't know if I need RD, FD, and Gold tracking in the same app",
+  "habit": "you dislike apps that ask for SMS permissions or push loan offers"
+ },
+ {
+  "id": "P009",
+  "name": "Sam",
+  "age": 25,
+  "segment": "Freelancer / multi-income",
+  "income": 960000,
+  "behaviour": "Review & Data-Safety checker",
+  "behaviour_how": "Reads Play Store 1-star reviews and Data Safety labels before installing any money app.",
+  "objection": "If it is 100% offline, what happens if I lose or change my phone?",
+  "habit": "you put part of your savings into an RD, FD, or Gold"
+ },
+ {
+  "id": "P010",
+  "name": "Selin",
+  "age": 27,
+  "segment": "Early-career salaried",
+  "income": 468000,
+  "behaviour": "Review & Data-Safety checker",
+  "behaviour_how": "Reads Play Store 1-star reviews and Data Safety labels before installing any money app.",
+  "objection": "My bank app or Google Sheets already does enough",
+  "habit": "you make 5 to 15 UPI payments a day for chai, groceries, and cabs"
+ },
+ {
+  "id": "P011",
+  "name": "Amara",
+  "age": 30,
+  "segment": "Mid-career EMI & saver",
+  "income": 1044000,
+  "behaviour": "Privacy-first switcher",
+  "behaviour_how": "Uninstalled SMS-reading finance apps after loan spam or data-sharing concerns.",
+  "objection": "Why pay ₹149 when free Play Store expense apps exist?",
+  "habit": "you make 5 to 15 UPI payments a day for chai, groceries, and cabs"
+ },
+ {
+  "id": "P012",
+  "name": "Jade",
+  "age": 32,
+  "segment": "Mid-career EMI & saver",
+  "income": 865000,
+  "behaviour": "Free-app loyalist",
+  "behaviour_how": "Uses free Play Store apps and rarely pays for utilities unless a one-time unlock feels worth it.",
+  "objection": "My bank app or Google Sheets already does enough",
+  "habit": "you dislike apps that ask for SMS permissions or push loan offers"
+ },
+ {
+  "id": "P013",
+  "name": "Cole",
+  "age": 30,
+  "segment": "Mid-career EMI & saver",
+  "income": 875000,
+  "behaviour": "Manual spreadsheet keeper",
+  "behaviour_how": "Tracks monthly salary, EMIs, and RD/FD/Gold in Google Sheets or Notes.",
+  "objection": "Manual entry for every UPI spend feels tedious after a week",
+  "habit": "you pay 1 or 2 monthly EMIs and check your remaining salary mid-month"
+ },
+ {
+  "id": "P014",
+  "name": "Sara",
+  "age": 31,
+  "segment": "Freelancer / multi-income",
+  "income": 1013000,
+  "behaviour": "Habitual daily logger",
+  "behaviour_how": "Logs UPI and cash spends at night to stay within monthly budget.",
+  "objection": "Manual entry for every UPI spend feels tedious after a week",
+  "habit": "you dislike apps that ask for SMS permissions or push loan offers"
+ },
+ {
+  "id": "P015",
+  "name": "Noah",
+  "age": 22,
+  "segment": "Early-career salaried",
+  "income": 534000,
+  "behaviour": "Habitual daily logger",
+  "behaviour_how": "Logs UPI and cash spends at night to stay within monthly budget.",
+  "objection": "Manual entry for every UPI spend feels tedious after a week",
+  "habit": "you make 5 to 15 UPI payments a day for chai, groceries, and cabs"
+ },
+ {
+  "id": "P016",
+  "name": "Rohan",
+  "age": 32,
+  "segment": "Mid-career EMI & saver",
+  "income": 1482000,
+  "behaviour": "Habitual daily logger",
+  "behaviour_how": "Logs UPI and cash spends at night to stay within monthly budget.",
+  "objection": "Manual entry for every UPI spend feels tedious after a week",
+  "habit": "you put part of your savings into an RD, FD, or Gold"
+ },
+ {
+  "id": "P017",
+  "name": "Olivia",
+  "age": 27,
+  "segment": "Early-career salaried",
+  "income": 573000,
+  "behaviour": "Free-app loyalist",
+  "behaviour_how": "Uses free Play Store apps and rarely pays for utilities unless a one-time unlock feels worth it.",
+  "objection": "If it is 100% offline, what happens if I lose or change my phone?",
+  "habit": "you put part of your savings into an RD, FD, or Gold"
+ },
+ {
+  "id": "P018",
+  "name": "Sofia",
+  "age": 23,
+  "segment": "Freelancer / multi-income",
+  "income": 1724000,
+  "behaviour": "Privacy-first switcher",
+  "behaviour_how": "Uninstalled SMS-reading finance apps after loan spam or data-sharing concerns.",
+  "objection": "My bank app or Google Sheets already does enough",
+  "habit": "you pay 1 or 2 monthly EMIs and check your remaining salary mid-month"
+ },
+ {
+  "id": "P019",
+  "name": "Sana",
+  "age": 25,
+  "segment": "Early-career salaried",
+  "income": 385000,
+  "behaviour": "Review & Data-Safety checker",
+  "behaviour_how": "Reads Play Store 1-star reviews and Data Safety labels before installing any money app.",
+  "objection": "I don't know if I need RD, FD, and Gold tracking in the same app",
+  "habit": "you pay 1 or 2 monthly EMIs and check your remaining salary mid-month"
+ },
+ {
+  "id": "P020",
+  "name": "Mira",
+  "age": 30,
+  "segment": "Mid-career EMI & saver",
+  "income": 893000,
+  "behaviour": "Privacy-first switcher",
+  "behaviour_how": "Uninstalled SMS-reading finance apps after loan spam or data-sharing concerns.",
+  "objection": "My bank app or Google Sheets already does enough",
+  "habit": "you dislike apps that ask for SMS permissions or push loan offers"
+ }
+]

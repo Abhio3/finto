@@ -1,0 +1,13 @@
+{
+  "id": "P007",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "My bank app and a simple Google Sheet already cover my couple of EMIs and mid-month salary check without learning a new app. Even if I tried the free version after checking its Data Safety label and 1-star reviews, the free tier already covers basic tracking so I would not pay ₹149 for Pro.",
+  "objection": "I already have a working setup with my bank app and Google Sheets, and I wouldn't trust or pay for a new money app without first seeing real Play Store reviews and verifying its Data Safety section.",
+  "would_change_my_mind": "If my Google Sheet broke or got too messy to maintain on my phone, and ArthaBook had strong Play Store reviews confirming zero data collection and effortless CSV export.",
+  "price_too_cheap": 29,
+  "price_cheap": 99,
+  "price_expensive": 249,
+  "price_too_expensive": 499
+}

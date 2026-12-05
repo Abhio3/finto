@@ -1,0 +1,13 @@
+{
+  "id": "P002",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "I love that it stays completely offline with zero SMS permissions, but logging every small UPI payment by hand gets exhausting fast and I know I'll probably drop it after a week. Plus, with only one or two EMIs, the free version already covers what I'd test first.",
+  "objection": "Manual entry for every single UPI spend feels tedious after a week, so paying ₹149 upfront for backups and exports makes no sense if I stop opening the app.",
+  "would_change_my_mind": "A super fast 2-second widget or notification-based quick-add for UPI spends (without reading SMS) so logging doesn't feel like a chore.",
+  "price_too_cheap": 29,
+  "price_cheap": 99,
+  "price_expensive": 299,
+  "price_too_expensive": 499
+}

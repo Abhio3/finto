@@ -1,0 +1,13 @@
+{
+  "id": "P019",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "need",
+  "reason": "The free version already covers basic daily spends and my one or two EMIs for checking remaining salary mid-month, and I don't need RD, FD, or Gold tracking in the same app. Before even installing or paying ₹149, I'd want to read the Play Store 1-star reviews and verify the Data Safety label myself.",
+  "objection": "I'm not sure I need RD, FD, and Gold tracking bundled in, and I wouldn't pay for Pro before checking real user 1-star reviews about bugs or backup failures.",
+  "would_change_my_mind": "If the Play Store Data Safety label is verified clean with solid 1-star review responses and I actually need encrypted local backups after using the free version for a couple of months.",
+  "price_too_cheap": 29,
+  "price_cheap": 99,
+  "price_expensive": 249,
+  "price_too_expensive": 499
+}

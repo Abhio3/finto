@@ -1,0 +1,13 @@
+{
+  "id": "P017",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "I stick to free Play Store apps and the free version already covers daily spends and basic RD/FD/Gold tracking with no ads. Paying ₹149 for local backup still leaves me worried about losing my data if my phone gets lost or damaged.",
+  "objection": "If it is 100% offline with only local backup, what happens if I lose or break my phone before I manually move the backup file somewhere else?",
+  "would_change_my_mind": "An optional encrypted backup to my own Google Drive, or actually hitting the limit of the free EMI and savings tracker after using it for a couple of months.",
+  "price_too_cheap": 19,
+  "price_cheap": 79,
+  "price_expensive": 199,
+  "price_too_expensive": 349
+}

@@ -1,0 +1,13 @@
+{
+  "id": "P020",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "I like that it doesn't ask for SMS permissions or push loan spam, but my bank app and a simple Google Sheet already cover my monthly EMIs and spends well enough. Plus, the free version already includes the basic tracking I'd need to test it, so I wouldn't pay for Lifetime Pro in the first month.",
+  "objection": "Switching to another manual-entry app feels like extra work when my current bank app and Google Sheets setup already works without any privacy risk.",
+  "would_change_my_mind": "If I used the free app for a couple of months and found its EMI and RD/FD tracking noticeably faster than my spreadsheet, I'd consider paying for encrypted backup before changing phones.",
+  "price_too_cheap": 29,
+  "price_cheap": 99,
+  "price_expensive": 249,
+  "price_too_expensive": 499
+}

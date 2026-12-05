@@ -1,0 +1,80 @@
+{
+ "n": 20,
+ "seed": 584387,
+ "customer": {
+  "business": "ArthaBook (offline-first Indian personal finance Android app on Google Play Store)",
+  "target": "Privacy-conscious salaried and freelance Indians, 22 to 40, on Android who track monthly spends, EMIs, and savings in INR",
+  "where": "Google Play Store (India — Metro & Tier-1/2 cities)",
+  "age": [
+   22,
+   40
+  ],
+  "segments": [
+   {
+    "name": "Early-career salaried",
+    "share": 0.4,
+    "income": [
+     360000,
+     720000
+    ]
+   },
+   {
+    "name": "Mid-career EMI & saver",
+    "share": 0.4,
+    "income": [
+     720000,
+     1600000
+    ]
+   },
+   {
+    "name": "Freelancer / multi-income",
+    "share": 0.2,
+    "income": [
+     500000,
+     1800000
+    ]
+   }
+  ],
+  "behaviours": [
+   {
+    "name": "Privacy-first switcher",
+    "share": 0.25,
+    "how": "Uninstalled SMS-reading finance apps after loan spam or data-sharing concerns."
+   },
+   {
+    "name": "Manual spreadsheet keeper",
+    "share": 0.2,
+    "how": "Tracks monthly salary, EMIs, and RD/FD/Gold in Google Sheets or Notes."
+   },
+   {
+    "name": "Free-app loyalist",
+    "share": 0.2,
+    "how": "Uses free Play Store apps and rarely pays for utilities unless a one-time unlock feels worth it."
+   },
+   {
+    "name": "Habitual daily logger",
+    "share": 0.15,
+    "how": "Logs UPI and cash spends at night to stay within monthly budget."
+   },
+   {
+    "name": "Review & Data-Safety checker",
+    "share": 0.2,
+    "how": "Reads Play Store 1-star reviews and Data Safety labels before installing any money app."
+   }
+  ],
+  "objections": [
+   "Why pay ₹149 when free Play Store expense apps exist?",
+   "Manual entry for every UPI spend feels tedious after a week",
+   "If it is 100% offline, what happens if I lose or change my phone?",
+   "My bank app or Google Sheets already does enough",
+   "I don't know if I need RD, FD, and Gold tracking in the same app"
+  ],
+  "habits": [
+   "you make 5 to 15 UPI payments a day for chai, groceries, and cabs",
+   "you pay 1 or 2 monthly EMIs and check your remaining salary mid-month",
+   "you put part of your savings into an RD, FD, or Gold",
+   "you dislike apps that ask for SMS permissions or push loan offers"
+  ]
+ },
+ "pitch": "# ArthaBook — Private ₹ Ledger (Google Play Store)\n\nArthaBook is a 100% offline Android app to track your monthly Income vs Daily Spends, Loan EMIs, and Savings (Bank, RD, FD, and Gold) in ₹.\nNo login, no cloud sync, no ads, and zero SMS or bank-account permissions—your data never leaves your phone.\nCore daily spend tracking, multi-income balance, and basic EMI/savings tracking are free forever with no ads.\nA one-time ₹149 \"Lifetime Pro\" Play Store unlock gives you encrypted local backup/restore, CSV/PDF monthly exports, and unlimited EMI & savings projections—no subscriptions."
+}

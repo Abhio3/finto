@@ -1,0 +1,13 @@
+{
+  "id": "P011",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "price",
+  "reason": "I love that it doesn't touch SMS permissions, but the free tier already covers basic tracking and I'm not paying ₹149 in month one when free Play Store expense apps exist.",
+  "objection": "Logging 5 to 15 UPI payments a day manually is tedious enough that I might drop it in a week, and I don't need backups or exports before I know I'll stick with it.",
+  "would_change_my_mind": "If I actually stick with the free version for a full month, or if there's a super fast one-tap UPI quick-add widget that doesn't need SMS access.",
+  "price_too_cheap": 29,
+  "price_cheap": 79,
+  "price_expensive": 199,
+  "price_too_expensive": 349
+}

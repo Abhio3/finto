@@ -1,0 +1,13 @@
+{
+  "id": "P004",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "convenience",
+  "reason": "The free version already covers my 1 or 2 EMIs and mid-month salary check, and I doubt I will stick with manual entry for every UPI spend past a week to justify paying ₹149 for backups and exports.",
+  "objection": "Logging every small UPI payment by hand gets tedious fast, and without knowing I will actually use the app beyond a few days, paying for Pro extras feels unnecessary.",
+  "would_change_my_mind": "An optional, on-device-only way to parse UPI notification or SMS amounts locally without cloud access so I do not have to type every spend manually.",
+  "price_too_cheap": 29,
+  "price_cheap": 79,
+  "price_expensive": 199,
+  "price_too_expensive": 349
+}

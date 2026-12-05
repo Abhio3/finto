@@ -1,0 +1,13 @@
+{
+  "id": "P005",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "I already track my freelance payouts, RDs, and gold in Google Sheets and my bank app, so switching to another manual-entry app feels like extra work. Even if I tried it for the offline privacy, the free tier already covers the basics I would actually use.",
+  "objection": "With zero SMS or bank-account access I still have to type every expense by hand, and paying ₹149 just to get backups and CSV exports when Google Sheets already syncs and exports for free doesn't make sense to me.",
+  "would_change_my_mind": "If I could import my existing bank statement CSV/PDFs offline in one tap without giving SMS permissions, and get clean freelance tax/income summaries.",
+  "price_too_cheap": 29,
+  "price_cheap": 99,
+  "price_expensive": 299,
+  "price_too_expensive": 499
+}

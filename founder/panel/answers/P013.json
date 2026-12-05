@@ -1,0 +1,13 @@
+{
+  "id": "P013",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "I already track my monthly salary, EMIs, and RD/FD/Gold in Google Sheets, and typing in every small UPI spend manually gets old after a week. Even if I tried the free version, I wouldn't pay ₹149 before knowing I'll actually stick with manual entry.",
+  "objection": "Manual entry for every UPI spend feels tedious after a week, and my current spreadsheet setup already lets me check my remaining salary mid-month without learning a new habit.",
+  "would_change_my_mind": "A fast CSV/bank-statement import or one-tap recurring templates so I don't have to type every UPI spend manually.",
+  "price_too_cheap": 29,
+  "price_cheap": 99,
+  "price_expensive": 299,
+  "price_too_expensive": 499
+}

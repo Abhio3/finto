@@ -1,0 +1,13 @@
+{
+  "id": "P018",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "Between my bank app and a simple Google Sheet, I already have a free setup that works without handing over SMS permissions. Even if I tried ArthaBook, the free version covers 1 or 2 EMIs, so I see no reason to pay ₹149 for Pro in my first month.",
+  "objection": "If it's 100% offline with no cloud sync, I have to log everything manually and still pay just to get encrypted local backup so I don't lose my data if my phone breaks.",
+  "would_change_my_mind": "If my freelance income streams got messy enough that I needed one-click PDF/CSV monthly reports for taxes instead of maintaining my Google Sheet.",
+  "price_too_cheap": 29,
+  "price_cheap": 99,
+  "price_expensive": 249,
+  "price_too_expensive": 499
+}
