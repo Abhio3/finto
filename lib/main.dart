@@ -20,7 +20,7 @@ class FinanceTrackerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Finance Tracker',
+      title: 'Finto - Finance Locally',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       home: const _RootGate(),

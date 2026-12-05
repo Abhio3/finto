@@ -13,6 +13,8 @@
    Do instead: Run `dart run build_runner build --delete-conflicting-outputs` after modifying Drift tables/DAOs before running `flutter analyze` or `flutter test`.
 3. **[2026-12-05] Drift StreamQueryStore leaves a zero-duration timer on widget test teardown**
    Do instead: Pump `SizedBox.shrink()`, `tester.pump(Duration(milliseconds: 100))`, and `await db.close()` before the end of `testWidgets` when using Drift streams with `ProviderScope`.
+4. **[2026-12-05] Flutter R8 release build fails without Play Core -dontwarn rules**
+   Do instead: Include `-dontwarn com.google.android.play.core.splitcompat.**`, `splitinstall.**`, and `tasks.**` in `android/app/proguard-rules.pro` when `isMinifyEnabled = true`.
 
 ## Shell & Command Reliability
 1. **[2026-12-05] Keep workspace paths quoted when spaces exist**

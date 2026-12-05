@@ -1,27 +1,23 @@
-# Board Summary: Offline-First INR Finance Tracker (Play Store Only)
+# Board Summary: Finto — Finance Locally (Open-Source + Upcoming AI & Reminders)
 
-**Vote:** 3 FUND IF, 0 PASS | **Average Score:** 6.0 / 10 (Offers 6, Monopoly 5, Product 7)
+**Vote:** 3 FUND IF, 0 PASS | **Average Score:** 5.3 / 10 (Offers 6, Monopoly 4, Product 6)
 
 ## Shared Risks (Raised by Multiple Members)
-1. **The phone-loss / device-upgrade cliff** *(Offers #2, Product #1)*: Being 100% offline with zero cloud sync solves privacy, but creates a fatal objection if a user drops or upgrades their Android phone and loses years of spends, EMIs, and RD/FD/Gold history with no effortless local backup/restore.
-2. **Manual-entry fatigue & week-two abandonment** *(Offers #1, Product #2)*: Refusing SMS/bank permissions means every UPI, card, and cash spend must be typed manually. Without a sub-3-second capture loop (templates, recent chips, or a home-screen widget), daily tracking drops off fast.
-3. **Crowded Play Store commodity & zero distribution moat** *(Offers #3, Monopoly #1–#3)*: Local SQLite CRUD is easy to clone in months, and relying passively on Play Store search against free ad-supported apps with ₹0 marketing budget is fragile without a sharp beachhead and brand identity.
+1. **Direct APK sideloading & update friction** *(All 3 lenses)*: Relying on GitHub Release APKs forces everyday Android users through "unknown sources" / Play Protect prompts and manual updates, while splitting GitHub vs. Google Play risks signing-key mismatches.
+2. **`MIT` open-source value-capture & copycat risk** *(Offers #1, Monopoly #1–#2)*: Releasing the full Flutter + Drift app under `MIT` lets copycats rebrand and upload ad-filled clones to Google Play in weeks while leaving Finto with no clear revenue mechanism unless the **Finto** brand and a Play Store convenience/pro stack are separated from the raw code.
+3. **Undefined "AI Analysis & Suggestions" risk** *(All 3 lenses)*: Cloud AI breaks the zero-backend privacy promise; bundling an on-device model bloats the APK (`60.5MB` base already) and drains mid-range phones; labeling basic rule-based tips as "AI" hurts open-source credibility.
+4. **Encrypted backup & phone-switch seam still open** *(Offers Q3, Product #3)*: Shipping AI and Reminders before **Encrypted Local Backup / Export** leaves users exposed to losing their local SQLite ledger when changing phones.
 
 ## Disagreements Across the Board
-- **Where the moat lives:** The Monopoly lens is the most skeptical (5/10), arguing that brand + a narrow beachhead + distribution are everything because local CRUD has no technical moat. The Product lens (7/10) sees real craft and restraint as a differentiator, while the Offers lens (6/10) focuses on reducing logging effort and adding zero-cost value-stack items (backups, exports) to justify a paid unlock.
-- **What to gate in Pro:** The Offers lens suggests gating encrypted backup/restore, PDF/CSV exports, unlimited EMIs/savings projections, and quick templates; the Product lens cautions against gating basic peace-of-mind too aggressively and prefers gating power/continuity packs (exports, full history/themes) while keeping daily spends effortless and free forever.
+- **Whether open-source helps or hurts:** The Offers (6/10) and Product (6/10) lenses see `MIT` open-source as massive trust proof ("verify it runs 100% locally"), whereas the Monopoly lens (4/10) warns it removes technical defensibility completely unless the **Finto** brand, Play Store listing, and curated local AI assets stay distinct.
+- **How to deliver AI:** The Product lens urges starting with fast, honest deterministic insights first and making any on-device model strictly optional; the Monopoly lens views genuinely private on-device AI across local `Drift` records as Finto's only potential 10x technical wedge over cloud rivals.
 
 ## Merged Conditions Checklist
-- [ ] **Ship 1-tap user-owned backup & restore** (e.g., encrypted `.db`/JSON export to Drive/Files + CSV/PDF monthly export) before launch so offline-first never means data loss.
-- [ ] **Cut daily spend logging to <3 seconds** (quick-add home-screen widget, recent merchant chips, or recurring spend templates).
-- [ ] **Lock a narrow beachhead & one-sentence promise** centered on calm monthly cashflow (`Spending` vs `Income` + `Balance`) with Loans and Savings (`Bank`, `RD`, `FD`, `Gold`) as supporting pillars.
-- [ ] **Benchmark Play Store competitors & willingness-to-pay** via `/founder-competitors` and `/founder-consumer` before locking the final `₹` Pro unlock price.
-- [ ] **Model Play Store unit economics** (15%–30% Google Play fee, conversion rate, acquisition cost) via `/founder-cfo`.
-- [ ] **Establish a repeatable Play Store distribution wedge** (high-intent non-SMS ASO keywords + India personal-finance community/creator seeding) and publish verifiable Play Store Data Safety proof ("No data collected, no data shared").
-
-## Name, Brand & Play Store Pricing Consensus
-- **Name & Brand:** All three lenses reject generic names (`Expense Tracker`, `Fin*`, `*Pay`, `Wealth*`) and neon fintech tropes. Pick a short, distinctive, trademarkable Indian personal-ledger name matching the `#FFFFFF` / `#181D26` / `#0A2E0E` / `#F5E9D4` editorial aesthetic—e.g. **ArthaBook**, **NidhiBook**, **Rokda**, or **Hisab** (with a clean qualifier like *Rokda — Private ₹ Ledger* after Play Store/trademark checks via `/founder-brand`).
-- **Play Store Pricing:** **All three lenses unanimously reject both a paid-upfront Play Store app and recurring subscriptions** (upfront paywalls kill cold Play Store installs before users feel the calm UX; subscriptions feel unfair on a zero-server offline app). Launch as **Freemium with a single One-Time "Lifetime Pro" Play Store In-App Purchase** (free ad-free core for daily spends + monthly balance; one-time unlock for backups/exports/unlimited goals & projections), with the exact `₹` tier validated by `/founder-consumer` and `/founder-cfo`.
+- [ ] **Ship Encrypted Local Backup / Export before AI** so users can move phones safely without losing local SQLite data.
+- [ ] **Keep Google Play Store (and/or F-Droid / Obtainium) alongside GitHub Releases** with consistent release signing so non-technical users don't hit sideloading or update walls.
+- [ ] **Define the commercial & brand boundary under `MIT`:** Keep the **Finto** brand/trademark and Play Store listing distinct from the `MIT` source, and decide clearly whether Play Store carries a paid convenience/pro unlock or stays community/sponsor-supported.
+- [ ] **Scope AI Analysis & Suggestions cleanly:** Start with lightweight, transparent on-device financial insights (burn-rate, category spikes, EMI readiness) without bloating the base APK; keep any LLM weights opt-in and 100% offline.
+- [ ] **Ship Custom Reminders next** (local notifications for EMI due dates, recurring bills, and savings schedules) while keeping Monthly Spending + `+` entry as the home screen's center of gravity.
 
 ## Strongest Version of This Business
-The strongest version is a calm, unmistakable **"Private ₹ Pocket Ledger"** for privacy-first salaried Indians who actively hate SMS-reading and loan-spam finance apps: 15-second onboarding, <3-second daily spend entry via home-screen widget or recent chips, clear `₹1,23,456` monthly cashflow alongside EMI and RD/FD/Gold tracking, 1-tap encrypted local backup/restore so users own their file forever, and a **Free Ad-Free Core + One-Time Lifetime Pro Unlock** on Google Play supported by non-SMS Play Store ASO and word-of-mouth in Indian personal-finance communities.
+**Finto — Finance Locally** succeeds when **GitHub (`MIT`)** serves as the verifiable privacy proof and technical community hub, **Encrypted Local Backup + Custom Reminders** ship next to make the daily offline habit reliable, **Google Play / F-Droid** remove sideloading friction with a unified signing key, and **AI Analysis & Suggestions** stays fast, lightweight, and strictly on-device—giving Indian Android users a trustworthy pocket ledger that helps them stay ahead of spends, EMIs, and savings without ever touching a server.

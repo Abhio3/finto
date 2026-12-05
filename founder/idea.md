@@ -1,7 +1,7 @@
-# Working Name: Artha / Hisab / Nidhi (Play Store Only)
+# Finto — Finance Locally
 
-- What it is: An offline-first, no-backend, no-login personal finance tracker for Android (Google Play Store) built in Flutter + SQLite (Drift), tracking INR (₹) Income vs Daily Spends, Loan EMIs (monthly installments with Paid/Pending status), and Savings (Personal Bank, RD, FD, and Gold).
-- Who it is for: Privacy-conscious salaried and freelance Indians (ages 22–40) who are tired of SMS-reading, ad-heavy, or bank-linked finance apps and want a fast, calm, local-only ledger on their phone.
-- What it sells, at what price: Google Play Store only — testing a one-time unlock / paid app model (e.g. ₹99–₹199 one-time Play Store purchase or Free core + ₹149 one-time Pro unlock, with zero subscriptions).
-- Where and how: Google Play Store (India-first). Organic discovery via Play Store search (ASO), word-of-mouth, and indie/personal-finance communities.
-- Budget and constraints: Solo founder/developer, core app already built, ₹0 server/backend cost, Play Store only, no ads or data monetization.
+- What it is: An open-source (MIT), offline-first, zero-backend INR (₹) personal finance Android app built with Flutter, Drift (SQLite), and Riverpod—tracking monthly incomes, categorized & recurring spends, loan EMIs, and savings (`Personal Bank`, `RD`, `FD`, and `Gold`), with upcoming local AI Analysis & Suggestions and Custom Reminders.
+- Who it is for: Privacy-conscious salaried and freelance Indians (ages 22–40) on Android who reject SMS-reading, ad-heavy fintech apps and value open-source transparency ("verify it runs 100% locally").
+- What it sells, at what price: Free & open-source Android APK (GitHub Releases + optional Play Store), testing optional paid convenience/Play Store support or Pro pack (₹99–₹149 one-time) after building trust via open source.
+- Where and how: GitHub open-source repository + direct Android APK releases + Play Store India, reaching users via indie/open-source/Indian personal-finance communities.
+- Budget and constraints: Solo founder/developer, core app built & passing tests/compliance, ₹0 server cost, MIT open-source license.
