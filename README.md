@@ -64,19 +64,13 @@ Planned open-source roadmap (contributions welcome):
 
 ## Install Android APK
 
-### Option 1: Build or Sideload the Release APK
+Download the latest Android APK directly from **[GitHub Releases](https://github.com/Abhio3/finto/releases/tag/App)** (or check [Latest Release](https://github.com/Abhio3/finto/releases/latest)).
 
-After building locally (see [Quick Start](#quick-start)), the release APK is generated at:
-
-```text
-build/app/outputs/flutter-apk/app-release.apk
-```
-
-1. Copy `app-release.apk` to your Android phone (or download from **GitHub Releases** once published).
-2. Open the APK file and allow **Install unknown apps** for your file manager when prompted.
+1. On your Android phone, open **[Finto Release (`App`)](https://github.com/Abhio3/finto/releases/tag/App)** and download the `.apk` asset under **Assets**.
+2. Open the downloaded `.apk` file and allow **Install unknown apps** for your browser or file manager when prompted.
 3. Tap **Install** (or **Update** if Finto is already installed).
 
-> **Important:** To preserve your existing local SQLite data when updating, always install over the existing app using the same signing key—**do not uninstall first**. Uninstalling or clearing app storage deletes the local database.
+> **Important:** To preserve your existing local SQLite data when updating, always install over the existing app—**do not uninstall first**. Uninstalling or clearing app storage deletes the local database.
 
 ---
 
@@ -128,8 +122,8 @@ test/
 ### Run & Verify Locally
 
 ```bash
-git clone <your-repo-url>
-cd finance-tracker
+git clone https://github.com/Abhio3/finto.git
+cd finto
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
 flutter analyze
