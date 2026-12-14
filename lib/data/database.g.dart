@@ -2809,6 +2809,411 @@ class SavingsTopUpsCompanion extends UpdateCompanion<SavingsTopUp> {
   }
 }
 
+class $SavingsInstallmentsTable extends SavingsInstallments
+    with TableInfo<$SavingsInstallmentsTable, SavingsInstallment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavingsInstallmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
+  @override
+  late final GeneratedColumn<int> planId = GeneratedColumn<int>(
+    'plan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES savings_plans (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dueDate = GeneratedColumn<DateTime>(
+    'due_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountPaiseMeta = const VerificationMeta(
+    'amountPaise',
+  );
+  @override
+  late final GeneratedColumn<int> amountPaise = GeneratedColumn<int>(
+    'amount_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isPaidMeta = const VerificationMeta('isPaid');
+  @override
+  late final GeneratedColumn<bool> isPaid = GeneratedColumn<bool>(
+    'is_paid',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_paid" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _paidAtMeta = const VerificationMeta('paidAt');
+  @override
+  late final GeneratedColumn<DateTime> paidAt = GeneratedColumn<DateTime>(
+    'paid_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    planId,
+    dueDate,
+    amountPaise,
+    isPaid,
+    paidAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'savings_installments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavingsInstallment> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('plan_id')) {
+      context.handle(
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_planIdMeta);
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueDateMeta);
+    }
+    if (data.containsKey('amount_paise')) {
+      context.handle(
+        _amountPaiseMeta,
+        amountPaise.isAcceptableOrUnknown(
+          data['amount_paise']!,
+          _amountPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountPaiseMeta);
+    }
+    if (data.containsKey('is_paid')) {
+      context.handle(
+        _isPaidMeta,
+        isPaid.isAcceptableOrUnknown(data['is_paid']!, _isPaidMeta),
+      );
+    }
+    if (data.containsKey('paid_at')) {
+      context.handle(
+        _paidAtMeta,
+        paidAt.isAcceptableOrUnknown(data['paid_at']!, _paidAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SavingsInstallment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavingsInstallment(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      planId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}plan_id'],
+      )!,
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}due_date'],
+      )!,
+      amountPaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_paise'],
+      )!,
+      isPaid: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_paid'],
+      )!,
+      paidAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}paid_at'],
+      ),
+    );
+  }
+
+  @override
+  $SavingsInstallmentsTable createAlias(String alias) {
+    return $SavingsInstallmentsTable(attachedDatabase, alias);
+  }
+}
+
+class SavingsInstallment extends DataClass
+    implements Insertable<SavingsInstallment> {
+  final int id;
+  final int planId;
+  final DateTime dueDate;
+  final int amountPaise;
+  final bool isPaid;
+  final DateTime? paidAt;
+  const SavingsInstallment({
+    required this.id,
+    required this.planId,
+    required this.dueDate,
+    required this.amountPaise,
+    required this.isPaid,
+    this.paidAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['plan_id'] = Variable<int>(planId);
+    map['due_date'] = Variable<DateTime>(dueDate);
+    map['amount_paise'] = Variable<int>(amountPaise);
+    map['is_paid'] = Variable<bool>(isPaid);
+    if (!nullToAbsent || paidAt != null) {
+      map['paid_at'] = Variable<DateTime>(paidAt);
+    }
+    return map;
+  }
+
+  SavingsInstallmentsCompanion toCompanion(bool nullToAbsent) {
+    return SavingsInstallmentsCompanion(
+      id: Value(id),
+      planId: Value(planId),
+      dueDate: Value(dueDate),
+      amountPaise: Value(amountPaise),
+      isPaid: Value(isPaid),
+      paidAt: paidAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidAt),
+    );
+  }
+
+  factory SavingsInstallment.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavingsInstallment(
+      id: serializer.fromJson<int>(json['id']),
+      planId: serializer.fromJson<int>(json['planId']),
+      dueDate: serializer.fromJson<DateTime>(json['dueDate']),
+      amountPaise: serializer.fromJson<int>(json['amountPaise']),
+      isPaid: serializer.fromJson<bool>(json['isPaid']),
+      paidAt: serializer.fromJson<DateTime?>(json['paidAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'planId': serializer.toJson<int>(planId),
+      'dueDate': serializer.toJson<DateTime>(dueDate),
+      'amountPaise': serializer.toJson<int>(amountPaise),
+      'isPaid': serializer.toJson<bool>(isPaid),
+      'paidAt': serializer.toJson<DateTime?>(paidAt),
+    };
+  }
+
+  SavingsInstallment copyWith({
+    int? id,
+    int? planId,
+    DateTime? dueDate,
+    int? amountPaise,
+    bool? isPaid,
+    Value<DateTime?> paidAt = const Value.absent(),
+  }) => SavingsInstallment(
+    id: id ?? this.id,
+    planId: planId ?? this.planId,
+    dueDate: dueDate ?? this.dueDate,
+    amountPaise: amountPaise ?? this.amountPaise,
+    isPaid: isPaid ?? this.isPaid,
+    paidAt: paidAt.present ? paidAt.value : this.paidAt,
+  );
+  SavingsInstallment copyWithCompanion(SavingsInstallmentsCompanion data) {
+    return SavingsInstallment(
+      id: data.id.present ? data.id.value : this.id,
+      planId: data.planId.present ? data.planId.value : this.planId,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      amountPaise: data.amountPaise.present
+          ? data.amountPaise.value
+          : this.amountPaise,
+      isPaid: data.isPaid.present ? data.isPaid.value : this.isPaid,
+      paidAt: data.paidAt.present ? data.paidAt.value : this.paidAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavingsInstallment(')
+          ..write('id: $id, ')
+          ..write('planId: $planId, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('isPaid: $isPaid, ')
+          ..write('paidAt: $paidAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, planId, dueDate, amountPaise, isPaid, paidAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavingsInstallment &&
+          other.id == this.id &&
+          other.planId == this.planId &&
+          other.dueDate == this.dueDate &&
+          other.amountPaise == this.amountPaise &&
+          other.isPaid == this.isPaid &&
+          other.paidAt == this.paidAt);
+}
+
+class SavingsInstallmentsCompanion extends UpdateCompanion<SavingsInstallment> {
+  final Value<int> id;
+  final Value<int> planId;
+  final Value<DateTime> dueDate;
+  final Value<int> amountPaise;
+  final Value<bool> isPaid;
+  final Value<DateTime?> paidAt;
+  const SavingsInstallmentsCompanion({
+    this.id = const Value.absent(),
+    this.planId = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.amountPaise = const Value.absent(),
+    this.isPaid = const Value.absent(),
+    this.paidAt = const Value.absent(),
+  });
+  SavingsInstallmentsCompanion.insert({
+    this.id = const Value.absent(),
+    required int planId,
+    required DateTime dueDate,
+    required int amountPaise,
+    this.isPaid = const Value.absent(),
+    this.paidAt = const Value.absent(),
+  }) : planId = Value(planId),
+       dueDate = Value(dueDate),
+       amountPaise = Value(amountPaise);
+  static Insertable<SavingsInstallment> custom({
+    Expression<int>? id,
+    Expression<int>? planId,
+    Expression<DateTime>? dueDate,
+    Expression<int>? amountPaise,
+    Expression<bool>? isPaid,
+    Expression<DateTime>? paidAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (planId != null) 'plan_id': planId,
+      if (dueDate != null) 'due_date': dueDate,
+      if (amountPaise != null) 'amount_paise': amountPaise,
+      if (isPaid != null) 'is_paid': isPaid,
+      if (paidAt != null) 'paid_at': paidAt,
+    });
+  }
+
+  SavingsInstallmentsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? planId,
+    Value<DateTime>? dueDate,
+    Value<int>? amountPaise,
+    Value<bool>? isPaid,
+    Value<DateTime?>? paidAt,
+  }) {
+    return SavingsInstallmentsCompanion(
+      id: id ?? this.id,
+      planId: planId ?? this.planId,
+      dueDate: dueDate ?? this.dueDate,
+      amountPaise: amountPaise ?? this.amountPaise,
+      isPaid: isPaid ?? this.isPaid,
+      paidAt: paidAt ?? this.paidAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (planId.present) {
+      map['plan_id'] = Variable<int>(planId.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<DateTime>(dueDate.value);
+    }
+    if (amountPaise.present) {
+      map['amount_paise'] = Variable<int>(amountPaise.value);
+    }
+    if (isPaid.present) {
+      map['is_paid'] = Variable<bool>(isPaid.value);
+    }
+    if (paidAt.present) {
+      map['paid_at'] = Variable<DateTime>(paidAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavingsInstallmentsCompanion(')
+          ..write('id: $id, ')
+          ..write('planId: $planId, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('isPaid: $isPaid, ')
+          ..write('paidAt: $paidAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2821,6 +3226,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $SavingsPlansTable savingsPlans = $SavingsPlansTable(this);
   late final $SavingsTopUpsTable savingsTopUps = $SavingsTopUpsTable(this);
+  late final $SavingsInstallmentsTable savingsInstallments =
+      $SavingsInstallmentsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2833,6 +3240,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     loanInstallments,
     savingsPlans,
     savingsTopUps,
+    savingsInstallments,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2849,6 +3257,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('savings_top_ups', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'savings_plans',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('savings_installments', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -4168,6 +4583,30 @@ final class $$SavingsPlansTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $SavingsInstallmentsTable,
+    List<SavingsInstallment>
+  >
+  _savingsInstallmentsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.savingsInstallments,
+        aliasName: 'savings_plans__id__savings_installments__plan_id',
+      );
+
+  $$SavingsInstallmentsTableProcessedTableManager get savingsInstallmentsRefs {
+    final manager = $$SavingsInstallmentsTableTableManager(
+      $_db,
+      $_db.savingsInstallments,
+    ).filter((f) => f.planId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _savingsInstallmentsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$SavingsPlansTableFilterComposer
@@ -4240,6 +4679,31 @@ class $$SavingsPlansTableFilterComposer
           }) => $$SavingsTopUpsTableFilterComposer(
             $db: $db,
             $table: $db.savingsTopUps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> savingsInstallmentsRefs(
+    Expression<bool> Function($$SavingsInstallmentsTableFilterComposer f) f,
+  ) {
+    final $$SavingsInstallmentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savingsInstallments,
+      getReferencedColumn: (t) => t.planId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsInstallmentsTableFilterComposer(
+            $db: $db,
+            $table: $db.savingsInstallments,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4369,6 +4833,32 @@ class $$SavingsPlansTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> savingsInstallmentsRefs<T extends Object>(
+    Expression<T> Function($$SavingsInstallmentsTableAnnotationComposer a) f,
+  ) {
+    final $$SavingsInstallmentsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.savingsInstallments,
+          getReferencedColumn: (t) => t.planId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SavingsInstallmentsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.savingsInstallments,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$SavingsPlansTableTableManager
@@ -4384,7 +4874,10 @@ class $$SavingsPlansTableTableManager
           $$SavingsPlansTableUpdateCompanionBuilder,
           (SavingsPlan, $$SavingsPlansTableReferences),
           SavingsPlan,
-          PrefetchHooks Function({bool savingsTopUpsRefs})
+          PrefetchHooks Function({
+            bool savingsTopUpsRefs,
+            bool savingsInstallmentsRefs,
+          })
         > {
   $$SavingsPlansTableTableManager(_$AppDatabase db, $SavingsPlansTable table)
     : super(
@@ -4449,39 +4942,61 @@ class $$SavingsPlansTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({savingsTopUpsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (savingsTopUpsRefs) db.savingsTopUps,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (savingsTopUpsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      SavingsPlan,
-                      $SavingsPlansTable,
-                      SavingsTopUp,
-                      $SavingsTopUpsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$SavingsPlansTableReferences
-                          ._savingsTopUpsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$SavingsPlansTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).savingsTopUpsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'plan_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({savingsTopUpsRefs = false, savingsInstallmentsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (savingsTopUpsRefs) db.savingsTopUps,
+                    if (savingsInstallmentsRefs) db.savingsInstallments,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (savingsTopUpsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SavingsPlan,
+                          $SavingsPlansTable,
+                          SavingsTopUp,
+                          $SavingsTopUpsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SavingsPlansTableReferences
+                              ._savingsTopUpsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SavingsPlansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).savingsTopUpsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'plan_id',
+                          typedResults: items,
+                        ),
+                      if (savingsInstallmentsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SavingsPlan,
+                          $SavingsPlansTable,
+                          SavingsInstallment,
+                          $SavingsInstallmentsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SavingsPlansTableReferences
+                              ._savingsInstallmentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SavingsPlansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).savingsInstallmentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'plan_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -4498,7 +5013,10 @@ typedef $$SavingsPlansTableProcessedTableManager =
       $$SavingsPlansTableUpdateCompanionBuilder,
       (SavingsPlan, $$SavingsPlansTableReferences),
       SavingsPlan,
-      PrefetchHooks Function({bool savingsTopUpsRefs})
+      PrefetchHooks Function({
+        bool savingsTopUpsRefs,
+        bool savingsInstallmentsRefs,
+      })
     >;
 typedef $$SavingsTopUpsTableCreateCompanionBuilder =
     SavingsTopUpsCompanion Function({
@@ -4798,6 +5316,355 @@ typedef $$SavingsTopUpsTableProcessedTableManager =
       SavingsTopUp,
       PrefetchHooks Function({bool planId})
     >;
+typedef $$SavingsInstallmentsTableCreateCompanionBuilder =
+    SavingsInstallmentsCompanion Function({
+      Value<int> id,
+      required int planId,
+      required DateTime dueDate,
+      required int amountPaise,
+      Value<bool> isPaid,
+      Value<DateTime?> paidAt,
+    });
+typedef $$SavingsInstallmentsTableUpdateCompanionBuilder =
+    SavingsInstallmentsCompanion Function({
+      Value<int> id,
+      Value<int> planId,
+      Value<DateTime> dueDate,
+      Value<int> amountPaise,
+      Value<bool> isPaid,
+      Value<DateTime?> paidAt,
+    });
+
+final class $$SavingsInstallmentsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $SavingsInstallmentsTable,
+          SavingsInstallment
+        > {
+  $$SavingsInstallmentsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SavingsPlansTable _planIdTable(_$AppDatabase db) => db.savingsPlans
+      .createAlias('savings_installments__plan_id__savings_plans__id');
+
+  $$SavingsPlansTableProcessedTableManager get planId {
+    final $_column = $_itemColumn<int>('plan_id')!;
+
+    final manager = $$SavingsPlansTableTableManager(
+      $_db,
+      $_db.savingsPlans,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_planIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SavingsInstallmentsTableFilterComposer
+    extends Composer<_$AppDatabase, $SavingsInstallmentsTable> {
+  $$SavingsInstallmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPaid => $composableBuilder(
+    column: $table.isPaid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get paidAt => $composableBuilder(
+    column: $table.paidAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SavingsPlansTableFilterComposer get planId {
+    final $$SavingsPlansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.savingsPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsPlansTableFilterComposer(
+            $db: $db,
+            $table: $db.savingsPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavingsInstallmentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SavingsInstallmentsTable> {
+  $$SavingsInstallmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isPaid => $composableBuilder(
+    column: $table.isPaid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get paidAt => $composableBuilder(
+    column: $table.paidAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SavingsPlansTableOrderingComposer get planId {
+    final $$SavingsPlansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.savingsPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsPlansTableOrderingComposer(
+            $db: $db,
+            $table: $db.savingsPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavingsInstallmentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SavingsInstallmentsTable> {
+  $$SavingsInstallmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  GeneratedColumn<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isPaid =>
+      $composableBuilder(column: $table.isPaid, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get paidAt =>
+      $composableBuilder(column: $table.paidAt, builder: (column) => column);
+
+  $$SavingsPlansTableAnnotationComposer get planId {
+    final $$SavingsPlansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.savingsPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsPlansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savingsPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavingsInstallmentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SavingsInstallmentsTable,
+          SavingsInstallment,
+          $$SavingsInstallmentsTableFilterComposer,
+          $$SavingsInstallmentsTableOrderingComposer,
+          $$SavingsInstallmentsTableAnnotationComposer,
+          $$SavingsInstallmentsTableCreateCompanionBuilder,
+          $$SavingsInstallmentsTableUpdateCompanionBuilder,
+          (SavingsInstallment, $$SavingsInstallmentsTableReferences),
+          SavingsInstallment,
+          PrefetchHooks Function({bool planId})
+        > {
+  $$SavingsInstallmentsTableTableManager(
+    _$AppDatabase db,
+    $SavingsInstallmentsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavingsInstallmentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavingsInstallmentsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$SavingsInstallmentsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> planId = const Value.absent(),
+                Value<DateTime> dueDate = const Value.absent(),
+                Value<int> amountPaise = const Value.absent(),
+                Value<bool> isPaid = const Value.absent(),
+                Value<DateTime?> paidAt = const Value.absent(),
+              }) => SavingsInstallmentsCompanion(
+                id: id,
+                planId: planId,
+                dueDate: dueDate,
+                amountPaise: amountPaise,
+                isPaid: isPaid,
+                paidAt: paidAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int planId,
+                required DateTime dueDate,
+                required int amountPaise,
+                Value<bool> isPaid = const Value.absent(),
+                Value<DateTime?> paidAt = const Value.absent(),
+              }) => SavingsInstallmentsCompanion.insert(
+                id: id,
+                planId: planId,
+                dueDate: dueDate,
+                amountPaise: amountPaise,
+                isPaid: isPaid,
+                paidAt: paidAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SavingsInstallmentsTable, SavingsInstallment>(
+                    table,
+                  ),
+                  $$SavingsInstallmentsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({planId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (planId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.planId,
+                        referencedTable: $$SavingsInstallmentsTableReferences
+                            ._planIdTable(db),
+                        referencedColumn: $$SavingsInstallmentsTableReferences
+                            ._planIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SavingsInstallmentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SavingsInstallmentsTable,
+      SavingsInstallment,
+      $$SavingsInstallmentsTableFilterComposer,
+      $$SavingsInstallmentsTableOrderingComposer,
+      $$SavingsInstallmentsTableAnnotationComposer,
+      $$SavingsInstallmentsTableCreateCompanionBuilder,
+      $$SavingsInstallmentsTableUpdateCompanionBuilder,
+      (SavingsInstallment, $$SavingsInstallmentsTableReferences),
+      SavingsInstallment,
+      PrefetchHooks Function({bool planId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4816,4 +5683,6 @@ class $AppDatabaseManager {
       $$SavingsPlansTableTableManager(_db, _db.savingsPlans);
   $$SavingsTopUpsTableTableManager get savingsTopUps =>
       $$SavingsTopUpsTableTableManager(_db, _db.savingsTopUps);
+  $$SavingsInstallmentsTableTableManager get savingsInstallments =>
+      $$SavingsInstallmentsTableTableManager(_db, _db.savingsInstallments);
 }

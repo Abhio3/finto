@@ -67,6 +67,15 @@ class SavingsTopUps extends Table {
   DateTimeColumn get depositedAt => dateTime()();
 }
 
+class SavingsInstallments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get planId => integer().references(SavingsPlans, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get dueDate => dateTime()();
+  IntColumn get amountPaise => integer()();
+  BoolColumn get isPaid => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get paidAt => dateTime().nullable()();
+}
+
 class LoanWithInstallments {
   LoanWithInstallments({required this.loan, required this.installments});
 
@@ -83,10 +92,19 @@ class LoanWithInstallments {
 }
 
 class SavingsPlanWithTopUps {
-  SavingsPlanWithTopUps({required this.plan, required this.topUps});
+  SavingsPlanWithTopUps({
+    required this.plan,
+    required this.topUps,
+    this.installments = const [],
+  });
 
   final SavingsPlan plan;
   final List<SavingsTopUp> topUps;
+  final List<SavingsInstallment> installments;
+
+  int get paidCount => installments.where((i) => i.isPaid).length;
+  int get pendingCount => installments.length - paidCount;
+  bool get isCompleted => installments.isNotEmpty && pendingCount == 0;
 }
 
 @DriftDatabase(
@@ -98,6 +116,7 @@ class SavingsPlanWithTopUps {
     LoanInstallments,
     SavingsPlans,
     SavingsTopUps,
+    SavingsInstallments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -105,7 +124,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'finance_tracker'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -120,6 +139,35 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) {
             await m.addColumn(spends, spends.category);
             await m.addColumn(spends, spends.isRecurring);
+          }
+          if (from < 4) {
+            await m.createTable(savingsInstallments);
+            final existingPlans = await select(savingsPlans).get();
+            final now = DateTime.now();
+            final today = DateTime(now.year, now.month, now.day);
+            for (final plan in existingPlans) {
+              final dates = _generateSavingsDueDates(
+                planType: plan.planType,
+                frequency: plan.frequency,
+                startDate: plan.startDate,
+                endDate: plan.endDate,
+              );
+              await batch((b) {
+                b.insertAll(
+                  savingsInstallments,
+                  dates.map((d) {
+                    final alreadyPaid = !d.isAfter(today);
+                    return SavingsInstallmentsCompanion.insert(
+                      planId: plan.id,
+                      dueDate: d,
+                      amountPaise: plan.amountPaise,
+                      isPaid: Value(alreadyPaid),
+                      paidAt: Value(alreadyPaid ? d : null),
+                    );
+                  }).toList(),
+                );
+              });
+            }
           }
         },
         beforeOpen: (details) async {
@@ -409,32 +457,88 @@ class AppDatabase extends _$AppDatabase {
 
   // ---- Savings ----
 
+  static List<DateTime> _generateSavingsDueDates({
+    required String planType,
+    required String frequency,
+    required DateTime startDate,
+    DateTime? endDate,
+  }) {
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    if (planType == 'fd' || frequency == 'one_time') {
+      return [start];
+    }
+    final horizon = endDate != null
+        ? DateTime(endDate.year, endDate.month, endDate.day)
+        : clampDayInMonth(start.year + 1, start.month, start.day);
+    final effectiveEnd = horizon.isBefore(start) ? start : horizon;
+
+    final dates = <DateTime>[];
+    var step = 0;
+    while (step < 600) {
+      final occ = switch (frequency) {
+        'daily' => start.add(Duration(days: step)),
+        'weekly' => start.add(Duration(days: step * 7)),
+        'yearly' => clampDayInMonth(start.year + step, start.month, start.day),
+        _ => clampDayInMonth(start.year, start.month + step, start.day),
+      };
+      if (occ.isAfter(effectiveEnd)) break;
+      dates.add(occ);
+      step++;
+      // Cap open-ended daily/weekly plans at 1 year horizon cleanly
+      if (endDate == null &&
+          ((frequency == 'daily' && step >= 30) ||
+              (frequency == 'weekly' && step >= 52) ||
+              (frequency == 'monthly' && step >= 12) ||
+              (frequency == 'yearly' && step >= 5))) {
+        break;
+      }
+    }
+    return dates.isEmpty ? [start] : dates;
+  }
+
   Stream<List<SavingsPlanWithTopUps>> watchSavingsPlans() {
     final query = select(savingsPlans).join([
       leftOuterJoin(
         savingsTopUps,
         savingsTopUps.planId.equalsExp(savingsPlans.id),
       ),
+      leftOuterJoin(
+        savingsInstallments,
+        savingsInstallments.planId.equalsExp(savingsPlans.id),
+      ),
     ])
       ..orderBy([
         OrderingTerm.desc(savingsPlans.createdAt),
+        OrderingTerm.asc(savingsInstallments.dueDate),
         OrderingTerm.desc(savingsTopUps.depositedAt),
       ]);
 
     return query.watch().map((rows) {
-      final grouped = <int, SavingsPlanWithTopUps>{};
+      final plansMap = <int, SavingsPlan>{};
+      final topUpsMap = <int, Map<int, SavingsTopUp>>{};
+      final instMap = <int, Map<int, SavingsInstallment>>{};
+
       for (final row in rows) {
         final plan = row.readTable(savingsPlans);
+        plansMap.putIfAbsent(plan.id, () => plan);
+
         final topUp = row.readTableOrNull(savingsTopUps);
-        final bucket = grouped.putIfAbsent(
-          plan.id,
-          () => SavingsPlanWithTopUps(plan: plan, topUps: []),
-        );
         if (topUp != null) {
-          bucket.topUps.add(topUp);
+          topUpsMap.putIfAbsent(plan.id, () => {})[topUp.id] = topUp;
+        }
+        final inst = row.readTableOrNull(savingsInstallments);
+        if (inst != null) {
+          instMap.putIfAbsent(plan.id, () => {})[inst.id] = inst;
         }
       }
-      return grouped.values.toList();
+      return [
+        for (final entry in plansMap.entries)
+          SavingsPlanWithTopUps(
+            plan: entry.value,
+            topUps: topUpsMap[entry.key]?.values.toList() ?? const [],
+            installments: instMap[entry.key]?.values.toList() ?? const [],
+          ),
+      ];
     });
   }
 
@@ -446,18 +550,132 @@ class AppDatabase extends _$AppDatabase {
     required String frequency,
     required DateTime startDate,
     DateTime? endDate,
+    bool generateInstallments = true,
   }) {
-    return into(savingsPlans).insert(
-      SavingsPlansCompanion.insert(
-        name: name.trim(),
-        planType: planType,
-        amountPaise: amountPaise,
-        annualReturnPercent: annualReturnPercent,
-        frequency: frequency,
-        startDate: DateTime(startDate.year, startDate.month, startDate.day),
-        endDate: Value(
-          endDate == null ? null : DateTime(endDate.year, endDate.month, endDate.day),
+    final normalizedStart = DateTime(startDate.year, startDate.month, startDate.day);
+    final normalizedEnd = endDate == null
+        ? null
+        : DateTime(endDate.year, endDate.month, endDate.day);
+
+    return transaction(() async {
+      final planId = await into(savingsPlans).insert(
+        SavingsPlansCompanion.insert(
+          name: name.trim(),
+          planType: planType,
+          amountPaise: amountPaise,
+          annualReturnPercent: annualReturnPercent,
+          frequency: frequency,
+          startDate: normalizedStart,
+          endDate: Value(normalizedEnd),
         ),
+      );
+      if (generateInstallments) {
+        final dates = _generateSavingsDueDates(
+          planType: planType,
+          frequency: frequency,
+          startDate: normalizedStart,
+          endDate: normalizedEnd,
+        );
+        final isOneOff = planType == 'fd' || frequency == 'one_time';
+        await batch((b) {
+          b.insertAll(
+            savingsInstallments,
+            dates
+                .map(
+                  (d) => SavingsInstallmentsCompanion.insert(
+                    planId: planId,
+                    dueDate: d,
+                    amountPaise: amountPaise,
+                    isPaid: Value(isOneOff),
+                    paidAt: Value(isOneOff ? d : null),
+                  ),
+                )
+                .toList(),
+          );
+        });
+      }
+      return planId;
+    });
+  }
+
+  Future<void> updateSavingsPlanWithInstallments({
+    required SavingsPlan existingPlan,
+    required List<SavingsInstallment> existingInstallments,
+    required String name,
+    required String planType,
+    required int amountPaise,
+    required double annualReturnPercent,
+    required String frequency,
+    required DateTime startDate,
+    DateTime? endDate,
+  }) {
+    final normalizedStart = DateTime(startDate.year, startDate.month, startDate.day);
+    final normalizedEnd = endDate == null
+        ? null
+        : DateTime(endDate.year, endDate.month, endDate.day);
+    final dates = _generateSavingsDueDates(
+      planType: planType,
+      frequency: frequency,
+      startDate: normalizedStart,
+      endDate: normalizedEnd,
+    );
+
+    final paidByDateKey = <String, SavingsInstallment>{
+      for (final inst in existingInstallments)
+        if (inst.isPaid)
+          '${inst.dueDate.year}-${inst.dueDate.month}-${inst.dueDate.day}': inst,
+    };
+    final paidByMonthKey = <(int, int), SavingsInstallment>{
+      for (final inst in existingInstallments)
+        if (inst.isPaid) (inst.dueDate.year, inst.dueDate.month): inst,
+    };
+    final isOneOff = planType == 'fd' || frequency == 'one_time';
+
+    return transaction(() async {
+      await update(savingsPlans).replace(
+        existingPlan.copyWith(
+          name: name.trim(),
+          planType: planType,
+          amountPaise: amountPaise,
+          annualReturnPercent: annualReturnPercent,
+          frequency: frequency,
+          startDate: normalizedStart,
+          endDate: Value(normalizedEnd),
+        ),
+      );
+      await (delete(savingsInstallments)
+            ..where((t) => t.planId.equals(existingPlan.id)))
+          .go();
+      await batch((b) {
+        b.insertAll(
+          savingsInstallments,
+          dates.map((d) {
+            final prev = paidByDateKey['${d.year}-${d.month}-${d.day}'] ??
+                (frequency == 'monthly' || frequency == 'yearly'
+                    ? paidByMonthKey[(d.year, d.month)]
+                    : null);
+            final paid = prev != null || isOneOff;
+            return SavingsInstallmentsCompanion.insert(
+              planId: existingPlan.id,
+              dueDate: d,
+              amountPaise: amountPaise,
+              isPaid: Value(paid),
+              paidAt: Value(prev?.paidAt ?? (isOneOff ? d : null)),
+            );
+          }).toList(),
+        );
+      });
+    });
+  }
+
+  Future<void> toggleSavingsInstallmentPaid(SavingsInstallment installment) {
+    final nextPaid = !installment.isPaid;
+    return (update(savingsInstallments)
+          ..where((t) => t.id.equals(installment.id)))
+        .write(
+      SavingsInstallmentsCompanion(
+        isPaid: Value(nextPaid),
+        paidAt: Value(nextPaid ? DateTime.now() : null),
       ),
     );
   }
@@ -478,4 +696,69 @@ class AppDatabase extends _$AppDatabase {
 
   Future<int> deleteSavingsPlan(int planId) =>
       (delete(savingsPlans)..where((t) => t.id.equals(planId))).go();
+
+  // ---- Backup Snapshot Helpers ----
+
+  Future<UserProfile?> getSingleUserProfile() =>
+      (select(userProfiles)..limit(1)).getSingleOrNull();
+
+  Future<List<Income>> getAllIncomesList() =>
+      (select(incomes)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+
+  Future<List<Spend>> getAllSpendsList() =>
+      (select(spends)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+
+  Future<List<LoanWithInstallments>> getAllLoansWithInstallments() async {
+    final allLoans =
+        await (select(loans)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+    final allInstallments = await (select(loanInstallments)
+          ..orderBy([(t) => OrderingTerm.asc(t.dueDate)]))
+        .get();
+    final byLoan = <int, List<LoanInstallment>>{};
+    for (final inst in allInstallments) {
+      byLoan.putIfAbsent(inst.loanId, () => []).add(inst);
+    }
+    return [
+      for (final l in allLoans)
+        LoanWithInstallments(loan: l, installments: byLoan[l.id] ?? []),
+    ];
+  }
+
+  Future<List<SavingsPlanWithTopUps>> getAllSavingsPlansWithTopUps() async {
+    final allPlans =
+        await (select(savingsPlans)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+    final allTopUps = await (select(savingsTopUps)
+          ..orderBy([(t) => OrderingTerm.asc(t.depositedAt)]))
+        .get();
+    final allInstallments = await (select(savingsInstallments)
+          ..orderBy([(t) => OrderingTerm.asc(t.dueDate)]))
+        .get();
+    final topUpsByPlan = <int, List<SavingsTopUp>>{};
+    for (final topUp in allTopUps) {
+      topUpsByPlan.putIfAbsent(topUp.planId, () => []).add(topUp);
+    }
+    final instByPlan = <int, List<SavingsInstallment>>{};
+    for (final inst in allInstallments) {
+      instByPlan.putIfAbsent(inst.planId, () => []).add(inst);
+    }
+    return [
+      for (final p in allPlans)
+        SavingsPlanWithTopUps(
+          plan: p,
+          topUps: topUpsByPlan[p.id] ?? [],
+          installments: instByPlan[p.id] ?? [],
+        ),
+    ];
+  }
+
+  Future<void> clearAllDataForRestore() async {
+    await delete(loanInstallments).go();
+    await delete(loans).go();
+    await delete(savingsInstallments).go();
+    await delete(savingsTopUps).go();
+    await delete(savingsPlans).go();
+    await delete(spends).go();
+    await delete(incomes).go();
+    await delete(userProfiles).go();
+  }
 }

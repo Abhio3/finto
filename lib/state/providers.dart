@@ -105,3 +105,8 @@ final savingsTotalsProvider = Provider<AsyncValue<SavingsDashboardTotals>>((ref)
     );
   });
 });
+
+final monthSavingsOutflowProvider = Provider.family<int, DateTime>((ref, month) {
+  final plans = ref.watch(savingsPlansProvider).value ?? const <SavingsPlanWithTopUps>[];
+  return computeSavingsOutflowForMonth(plans, normalizeMonth(month));
+});

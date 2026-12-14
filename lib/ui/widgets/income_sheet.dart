@@ -305,8 +305,7 @@ class _IncomeManagerSheetState extends ConsumerState<_IncomeManagerSheet> {
               },
             ),
             const SizedBox(height: AppSpacing.sm),
-            Align(
-              alignment: Alignment.centerLeft,
+            Center(
               child: TextButton.icon(
                 onPressed: () => showPrivacyPolicyDialog(context),
                 icon: const Icon(Icons.shield_outlined, size: 18),

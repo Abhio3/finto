@@ -25,8 +25,10 @@
    Do instead: Store all currency values as `int` paise in Drift and format with Indian numbering (`en_IN`, `₹1,23,456`).
 2. **[2026-12-05] Never dispose TextEditingController right after await showDialog**
    Do instead: Put dialog TextFields inside a dedicated `StatefulWidget` and dispose the `TextEditingController` inside `State.dispose()` so exit transitions do not read a disposed controller.
-3. **[2026-12-05] Confirmed domain semantics (v3)**
-   Do instead: Dashboard and Spends subtract monthly spends (one-time + recurring from their month onward) from applicable incomes; Spends track categories (`Fuel`, `Food`, `Snacks`, `Bills`, `Misc`) while Dashboard shows a `Categories` section with those 5 plus `Other` (`Loans` and `Savings`); Loans generate installments from `fromMonth` to `toMonth`; Savings supports `Personal Bank`, `RD`, `FD`, and `Gold` (no percentage/frequency).
+3. **[2026-12-14] Confirmed domain semantics (v3 + Savings deduction)**
+   Do instead: Monthly Balance = Income - Spends - Monthly Savings Outflows (`computeSavingsOutflowForMonth`); Gold supports `One-time`, `Daily`, `Weekly`, `Monthly`, `Yearly` without `Annual Returns (%)` or `End date`; Backup & Restore exports/imports 7-sheet `.xlsx` files (`Profile`, `Incomes`, `Spends`, `Loans`, `Loan_Installments`, `Savings`, `Savings_TopUps`).
+4. **[2026-12-14] file_picker 13.x returns List<PlatformFile> directly**
+   Do instead: Call `FilePicker.pickFiles(...)` without `withData` and read bytes via `await file.readAsBytes()`.
 
 ## User Directives
 1. **[2026-12-05] Design tokens come from DESIGN.MD**

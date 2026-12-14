@@ -278,6 +278,7 @@ class _MonthSpendsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final spendsAsync = ref.watch(monthSpendsProvider(month));
     final incomesAsync = ref.watch(monthIncomesProvider(month));
+    final savedPaise = ref.watch(monthSavingsOutflowProvider(month));
 
     return spendsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -288,7 +289,7 @@ class _MonthSpendsPage extends ConsumerWidget {
         final incomes = incomesAsync.value ?? const <Income>[];
         final incomePaise =
             incomes.fold<int>(0, (sum, item) => sum + item.amountPaise);
-        final remainingPaise = incomePaise - totalPaise;
+        final remainingPaise = incomePaise - totalPaise - savedPaise;
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(
@@ -325,7 +326,7 @@ class _MonthSpendsPage extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
-                      'Income ${formatInr(incomePaise)}  •  Remaining ${formatInr(remainingPaise)}',
+                      'Income ${formatInr(incomePaise)}  •  Saved ${formatInr(savedPaise)}  •  Balance ${formatInr(remainingPaise)}',
                       style: AppTypography.caption.copyWith(
                         color: remainingPaise < 0
                             ? AppColors.signatureCoral

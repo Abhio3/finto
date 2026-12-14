@@ -18,6 +18,7 @@ enum SavingsType {
 }
 
 enum SavingsFrequency {
+  oneTime('one_time', 'One-time', 1),
   daily('daily', 'Daily', 365),
   weekly('weekly', 'Weekly', 52),
   monthly('monthly', 'Monthly', 12),
@@ -56,6 +57,7 @@ DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 DateTime _advancePeriod(DateTime origin, SavingsFrequency freq, int step) {
   return switch (freq) {
+    SavingsFrequency.oneTime => origin,
     SavingsFrequency.daily => origin.add(Duration(days: step)),
     SavingsFrequency.weekly => origin.add(Duration(days: step * 7)),
     SavingsFrequency.monthly =>
@@ -92,39 +94,78 @@ SavingsMetrics computeSavingsMetrics(
 
   final type = SavingsType.fromStorage(plan.planType);
   final freq = SavingsFrequency.fromStorage(plan.frequency);
+  final hasSchedule = item.installments.isNotEmpty;
 
   if (type == SavingsType.gold) {
-    var invested = !start.isAfter(today) ? plan.amountPaise : 0;
+    var invested = 0;
+    var projectedTotal = 0;
+
+    if (hasSchedule) {
+      for (final inst in item.installments) {
+        projectedTotal += inst.amountPaise;
+        if (inst.isPaid) invested += inst.amountPaise;
+      }
+    } else if (freq == SavingsFrequency.oneTime) {
+      if (!start.isAfter(today)) invested += plan.amountPaise;
+      projectedTotal += plan.amountPaise;
+    } else {
+      var step = 0;
+      while (step <= 20000) {
+        final occ = _advancePeriod(start, freq, step);
+        if (occ.isAfter(today) || (validEnd != null && occ.isAfter(validEnd))) {
+          break;
+        }
+        invested += plan.amountPaise;
+        projectedTotal += plan.amountPaise;
+        step++;
+      }
+    }
+
     for (final topUp in item.topUps) {
       if (!_dateOnly(topUp.depositedAt).isAfter(today)) {
         invested += topUp.amountPaise;
       }
+      projectedTotal += topUp.amountPaise;
     }
+
+    final target = math.max(invested, projectedTotal);
     return SavingsMetrics(
       currentBalancePaise: invested,
       investedPrincipalPaise: invested,
       expectedReturnsPaise: 0,
-      projectedMaturityPaise: invested,
-      progress: invested > 0 ? 1.0 : 0.0,
+      projectedMaturityPaise: target,
+      progress: target <= 0 ? 0.0 : (invested / target).clamp(0.0, 1.0),
       horizonDate: today,
-      hasExplicitEndDate: false,
+      hasExplicitEndDate: validEnd != null,
     );
   }
 
-  // If no end date is provided, project 1 year from start (or 1 year ahead if past start+1y).
   final oneYearFromStart = clampDayInMonth(start.year + 1, start.month, start.day);
-  final horizon = validEnd ??
+  var horizon = validEnd ??
       (today.isAfter(oneYearFromStart)
           ? clampDayInMonth(today.year + 1, today.month, today.day)
           : oneYearFromStart);
+  if (hasSchedule) {
+    for (final inst in item.installments) {
+      final d = _dateOnly(inst.dueDate);
+      if (d.isAfter(horizon)) horizon = d;
+    }
+  }
 
   final accrualCap = validEnd != null && today.isAfter(validEnd) ? validEnd : today;
 
-  // Collect cashflows: (date, amountPaise)
   final currentCashflows = <(DateTime, int)>[];
   final projectedCashflows = <(DateTime, int)>[];
 
-  if (type == SavingsType.fd) {
+  if (hasSchedule) {
+    for (final inst in item.installments) {
+      final d = _dateOnly(inst.dueDate);
+      projectedCashflows.add((d, inst.amountPaise));
+      if (inst.isPaid) {
+        currentCashflows.add((d, inst.amountPaise));
+      }
+    }
+  } else if (type == SavingsType.fd || freq == SavingsFrequency.oneTime) {
     if (!start.isAfter(accrualCap)) {
       currentCashflows.add((start, plan.amountPaise));
     }
@@ -149,12 +190,7 @@ SavingsMetrics computeSavingsMetrics(
     if (!d.isAfter(today)) {
       currentCashflows.add((d, topUp.amountPaise));
     }
-    if (!d.isAfter(horizon)) {
-      projectedCashflows.add((d, topUp.amountPaise));
-    } else {
-      // Manual top-ups after horizon still contribute to current balance
-      projectedCashflows.add((d, topUp.amountPaise));
-    }
+    projectedCashflows.add((d, topUp.amountPaise));
   }
 
   var investedNow = 0;
@@ -200,4 +236,62 @@ SavingsMetrics computeSavingsMetrics(
     horizonDate: horizon,
     hasExplicitEndDate: validEnd != null,
   );
+}
+
+/// Computes total savings paid/deposited during [month].
+/// Counts Paid installments in [month] (or scheduled fallback if unscheduled) + top-ups.
+int computeSavingsOutflowForMonth(
+  List<SavingsPlanWithTopUps> plans,
+  DateTime month,
+) {
+  final monthStart = DateTime(month.year, month.month, 1);
+  final monthEnd = DateTime(month.year, month.month + 1, 1);
+  var total = 0;
+
+  for (final item in plans) {
+    if (item.installments.isNotEmpty) {
+      for (final inst in item.installments) {
+        if (!inst.isPaid) continue;
+        final d = _dateOnly(inst.dueDate);
+        if (!d.isBefore(monthStart) && d.isBefore(monthEnd)) {
+          total += inst.amountPaise;
+        }
+      }
+    } else {
+      final plan = item.plan;
+      final start = _dateOnly(plan.startDate);
+      final explicitEnd = plan.endDate == null ? null : _dateOnly(plan.endDate!);
+      final validEnd = (explicitEnd != null && explicitEnd.isBefore(start))
+          ? start
+          : explicitEnd;
+      final type = SavingsType.fromStorage(plan.planType);
+      final freq = SavingsFrequency.fromStorage(plan.frequency);
+
+      if (type == SavingsType.fd || freq == SavingsFrequency.oneTime) {
+        if (!start.isBefore(monthStart) && start.isBefore(monthEnd)) {
+          total += plan.amountPaise;
+        }
+      } else {
+        var step = 0;
+        while (step <= 20000) {
+          final occ = _advancePeriod(start, freq, step);
+          if (!occ.isBefore(monthEnd)) break;
+          if (validEnd != null && occ.isAfter(validEnd)) break;
+          if (!occ.isBefore(monthStart)) {
+            total += plan.amountPaise;
+          }
+          step++;
+        }
+      }
+    }
+
+    for (final topUp in item.topUps) {
+      final d = _dateOnly(topUp.depositedAt);
+      if (!d.isBefore(monthStart) && d.isBefore(monthEnd)) {
+        total += topUp.amountPaise;
+      }
+    }
+  }
+
+  return total;
 }
