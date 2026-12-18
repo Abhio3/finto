@@ -53,6 +53,10 @@ final monthSpendsProvider =
   return ref.watch(databaseProvider).watchSpendsForMonth(normalizeMonth(month));
 });
 
+final spendCategoriesProvider = StreamProvider<List<String>>((ref) {
+  return ref.watch(databaseProvider).watchSpendCategories();
+});
+
 final loansProvider = StreamProvider<List<LoanWithInstallments>>((ref) {
   return ref.watch(databaseProvider).watchLoansWithInstallments();
 });
@@ -104,4 +108,9 @@ final savingsTotalsProvider = Provider<AsyncValue<SavingsDashboardTotals>>((ref)
       items: evaluated,
     );
   });
+});
+
+final monthSavingsOutflowProvider = Provider.family<int, DateTime>((ref, month) {
+  final plans = ref.watch(savingsPlansProvider).value ?? const <SavingsPlanWithTopUps>[];
+  return computeSavingsOutflowForMonth(plans, normalizeMonth(month));
 });

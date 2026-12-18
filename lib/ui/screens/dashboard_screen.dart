@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../data/database.dart';
 import '../../domain/spend_category.dart';
 import '../../state/providers.dart';
+import '../widgets/backup_sheet.dart';
 import '../widgets/charts.dart';
 import '../widgets/income_sheet.dart';
 import '../widgets/spend_sheet.dart';
@@ -21,6 +22,7 @@ class DashboardScreen extends ConsumerWidget {
     final profile = ref.watch(userProfileProvider).value;
     final monthSpendsAsync = ref.watch(currentMonthSpendsProvider);
     final monthIncomesAsync = ref.watch(currentMonthIncomesProvider);
+    final monthSavedPaise = ref.watch(monthSavingsOutflowProvider(currentMonth));
     final recentSpendsAsync = ref.watch(recentSpendsProvider);
     final loansAsync = ref.watch(loansProvider);
     final savingsAsync = ref.watch(savingsTotalsProvider);
@@ -55,27 +57,27 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.xs),
-              OutlinedButton.icon(
-                onPressed: () => showIncomeManagerSheet(context),
-                icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
-                label: const Text('Income'),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                    vertical: 10,
-                  ),
-                  minimumSize: const Size(48, 40),
-                ),
+              _HeaderCircleButton(
+                tooltip: 'Income & Profile',
+                icon: Icons.account_balance_wallet_outlined,
+                onTap: () => showIncomeManagerSheet(context),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              _HeaderCircleButton(
+                tooltip: 'Backup & Restore',
+                icon: Icons.backup_outlined,
+                onTap: () => showBackupSheet(context),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
 
-          // Monthly Income - Spending Hero Card
+          // Monthly Balance Hero Card (Income - Spends - Savings)
           _MonthlyBalanceHeroCard(
             month: currentMonth,
             spendsAsync: monthSpendsAsync,
             incomesAsync: monthIncomesAsync,
+            savedPaise: monthSavedPaise,
             onTap: () => ref.read(navIndexProvider.notifier).setIndex(1),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -188,17 +190,53 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
+class _HeaderCircleButton extends StatelessWidget {
+  const _HeaderCircleButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.canvas,
+        shape: const CircleBorder(
+          side: BorderSide(color: AppColors.hairline),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(icon, size: 20, color: AppColors.ink),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MonthlyBalanceHeroCard extends StatelessWidget {
   const _MonthlyBalanceHeroCard({
     required this.month,
     required this.spendsAsync,
     required this.incomesAsync,
+    required this.savedPaise,
     required this.onTap,
   });
 
   final DateTime month;
   final AsyncValue<List<Spend>> spendsAsync;
   final AsyncValue<List<Income>> incomesAsync;
+  final int savedPaise;
   final VoidCallback onTap;
 
   @override
@@ -228,7 +266,7 @@ class _MonthlyBalanceHeroCard extends StatelessWidget {
               final incomes = incomesAsync.value ?? const <Income>[];
               final incomePaise =
                   incomes.fold<int>(0, (sum, inc) => sum + inc.amountPaise);
-              final remainingPaise = incomePaise - spentPaise;
+              final remainingPaise = incomePaise - spentPaise - savedPaise;
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,7 +275,7 @@ class _MonthlyBalanceHeroCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${DateFormat('MMMM yyyy').format(month)} Spending',
+                        '${DateFormat('MMMM yyyy').format(month)} Balance',
                         style: AppTypography.caption.copyWith(
                           color: AppColors.onPrimary.withValues(alpha: 0.78),
                         ),
@@ -252,19 +290,19 @@ class _MonthlyBalanceHeroCard extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    formatInr(spentPaise),
+                    formatInr(remainingPaise),
                     style: AppTypography.displayHero.copyWith(
-                      color: AppColors.onPrimary,
+                      color: remainingPaise < 0
+                          ? AppColors.signaturePeach
+                          : AppColors.onPrimary,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    'Income ${formatInr(incomePaise)}  •  Balance ${formatInr(remainingPaise)}',
+                    'Spent ${formatInr(spentPaise)}  •  Saved ${formatInr(savedPaise)}  •  Income ${formatInr(incomePaise)}',
                     style: AppTypography.caption.copyWith(
                       fontSize: 12,
-                      color: remainingPaise < 0
-                          ? AppColors.signaturePeach
-                          : AppColors.onPrimary.withValues(alpha: 0.75),
+                      color: AppColors.onPrimary.withValues(alpha: 0.78),
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -440,11 +478,11 @@ class _RecentSpendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final category = SpendCategory.fromStorage(spend.category);
+    final categoryLabel = SpendCategory.labelFor(spend.category);
     final dateText = DateFormat('d MMM yyyy • h:mm a').format(spend.spentAt);
     final subtitle = spend.isRecurring
-        ? '${category.label} • Recurring • $dateText'
-        : '${category.label} • $dateText';
+        ? '$categoryLabel • Recurring • $dateText'
+        : '$categoryLabel • $dateText';
 
     return InkWell(
       onTap: () => showSpendSheet(context, existing: spend),
@@ -507,13 +545,18 @@ class _CategoryBreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spends = spendsAsync.value ?? const <Spend>[];
-    final totalsByCat = <SpendCategory, int>{
-      for (final c in SpendCategory.values) c: 0,
-    };
+    final orderedCats = SpendCategory.mergeCategories(
+      spends.map((s) => s.category),
+    );
+    final totalsByCat = <String, int>{for (final c in orderedCats) c: 0};
     var totalSpendsPaise = 0;
     for (final s in spends) {
-      final cat = SpendCategory.fromStorage(s.category);
-      totalsByCat[cat] = (totalsByCat[cat] ?? 0) + s.amountPaise;
+      final cat = SpendCategory.normalizeStorage(s.category);
+      final key = orderedCats.firstWhere(
+        (c) => c.toLowerCase() == cat.toLowerCase(),
+        orElse: () => cat,
+      );
+      totalsByCat[key] = (totalsByCat[key] ?? 0) + s.amountPaise;
       totalSpendsPaise += s.amountPaise;
     }
 
@@ -535,15 +578,14 @@ class _CategoryBreakdownCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (var i = 0; i < SpendCategory.values.length; i++) ...[
+            for (var i = 0; i < orderedCats.length; i++) ...[
               if (i > 0) const SizedBox(height: AppSpacing.sm),
               _CategoryBarRow(
-                label: SpendCategory.values[i].label,
-                amountPaise: totalsByCat[SpendCategory.values[i]] ?? 0,
+                label: SpendCategory.labelFor(orderedCats[i]),
+                amountPaise: totalsByCat[orderedCats[i]] ?? 0,
                 ratio: totalSpendsPaise == 0
                     ? 0.0
-                    : (totalsByCat[SpendCategory.values[i]] ?? 0) /
-                        totalSpendsPaise,
+                    : (totalsByCat[orderedCats[i]] ?? 0) / totalSpendsPaise,
                 barColor: AppColors.ink,
               ),
             ],

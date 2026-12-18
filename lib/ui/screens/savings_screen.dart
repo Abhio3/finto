@@ -22,6 +22,11 @@ class SavingsScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error loading savings: $e')),
         data: (totals) {
+          final activePlans =
+              totals.items.where((e) => !e.$1.isCompleted).toList();
+          final completedPlans =
+              totals.items.where((e) => e.$1.isCompleted).toList();
+
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
@@ -30,7 +35,7 @@ class SavingsScreen extends ConsumerWidget {
                 children: [
                   const Text('Savings', style: AppTypography.titleLg),
                   FilledButton.icon(
-                    onPressed: () => _showAddSavingsSheet(context),
+                    onPressed: () => _showSavingsSheet(context),
                     icon: const Icon(Icons.add, size: 20),
                     label: const Text('Add Plan'),
                   ),
@@ -109,24 +114,44 @@ class SavingsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
 
-              const Text('Your Plans', style: AppTypography.titleSm),
-              const SizedBox(height: AppSpacing.xs),
               if (totals.items.isEmpty)
                 Card(
                   color: AppColors.surfaceSoft,
                   child: const Padding(
                     padding: EdgeInsets.all(AppSpacing.lg),
                     child: Text(
-                      'No savings plans yet. Tap Add Plan to create a Personal Bank, RD, or FD goal.',
+                      'No savings plans yet. Tap Add Plan to create a Personal Bank, RD, FD, or Gold goal.',
                       style: AppTypography.bodyMd,
                     ),
                   ),
-                )
-              else
-                for (final (planItem, metrics) in totals.items) ...[
-                  _SavingsPlanCard(item: planItem, metrics: metrics),
+                ),
+
+              if (activePlans.isNotEmpty) ...[
+                const Text('Active Plans', style: AppTypography.titleSm),
+                const SizedBox(height: AppSpacing.xs),
+                for (final (planItem, metrics) in activePlans) ...[
+                  _SavingsPlanCard(
+                    item: planItem,
+                    metrics: metrics,
+                    initiallyExpanded: activePlans.length == 1,
+                  ),
                   const SizedBox(height: AppSpacing.sm),
                 ],
+              ],
+
+              if (completedPlans.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                const Text('Completed Plans', style: AppTypography.titleSm),
+                const SizedBox(height: AppSpacing.xs),
+                for (final (planItem, metrics) in completedPlans) ...[
+                  _SavingsPlanCard(
+                    item: planItem,
+                    metrics: metrics,
+                    initiallyExpanded: false,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+              ],
             ],
           );
         },
@@ -166,10 +191,15 @@ class _HeroStat extends StatelessWidget {
 }
 
 class _SavingsPlanCard extends ConsumerWidget {
-  const _SavingsPlanCard({required this.item, required this.metrics});
+  const _SavingsPlanCard({
+    required this.item,
+    required this.metrics,
+    required this.initiallyExpanded,
+  });
 
   final SavingsPlanWithTopUps item;
   final SavingsMetrics metrics;
+  final bool initiallyExpanded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -177,125 +207,151 @@ class _SavingsPlanCard extends ConsumerWidget {
     final type = SavingsType.fromStorage(plan.planType);
     final freq = SavingsFrequency.fromStorage(plan.frequency);
     final isGold = type == SavingsType.gold;
+    final totalCount = item.installments.length;
     final pct = (metrics.progress * 100).round();
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    plan.name,
-                    style: AppTypography.labelMd,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: initiallyExpanded,
+          tilePadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
+          ),
+          childrenPadding: const EdgeInsets.only(bottom: AppSpacing.xs),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  plan.name,
+                  style: AppTypography.labelMd,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: isGold
-                        ? AppColors.signatureYellow.withValues(alpha: 0.45)
-                        : AppColors.surfaceSoft,
-                    borderRadius: BorderRadius.circular(AppRadii.full),
-                    border: isGold ? null : Border.all(color: AppColors.hairline),
-                  ),
-                  child: Text(type.label, style: AppTypography.caption),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isGold
+                      ? AppColors.signatureYellow.withValues(alpha: 0.45)
+                      : AppColors.surfaceSoft,
+                  borderRadius: BorderRadius.circular(AppRadii.full),
+                  border: isGold ? null : Border.all(color: AppColors.hairline),
                 ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              isGold
-                  ? 'Gold savings • Started ${DateFormat('d MMM yyyy').format(plan.startDate)}'
-                  : type == SavingsType.fd
-                      ? '${formatInr(plan.amountPaise)} principal • ${plan.annualReturnPercent.toStringAsFixed(1)}% p.a. (${freq.label})'
-                      : '${formatInr(plan.amountPaise)} / ${freq.label.toLowerCase()} • ${plan.annualReturnPercent.toStringAsFixed(1)}% p.a.',
-              style: AppTypography.caption,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Balance', style: AppTypography.caption),
-                      Text(
-                        formatInr(metrics.currentBalancePaise),
-                        style: AppTypography.titleSm.copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ),
+                child: Text(
+                  type.label,
+                  style: AppTypography.caption.copyWith(fontSize: 11),
                 ),
-                if (!isGold)
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          metrics.hasExplicitEndDate
-                              ? 'Expected Returns'
-                              : 'Expected Returns (1 yr est.)',
-                          style: AppTypography.caption,
-                        ),
-                        Text(
-                          '+${formatInr(metrics.expectedReturnsPaise)}',
-                          style: AppTypography.titleSm.copyWith(
-                            color: AppColors.success,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-            if (!isGold) ...[
-              const SizedBox(height: AppSpacing.sm),
+              ),
+            ],
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                isGold
+                    ? (freq == SavingsFrequency.oneTime
+                        ? 'One-time • Started ${DateFormat('d MMM yyyy').format(plan.startDate)}'
+                        : '${formatInr(plan.amountPaise)} / ${freq.label.toLowerCase()} • ${item.paidCount}/$totalCount paid')
+                    : type == SavingsType.fd
+                        ? '${formatInr(plan.amountPaise)} principal • ${plan.annualReturnPercent.toStringAsFixed(1)}% p.a.'
+                        : '${formatInr(plan.amountPaise)} / ${freq.label.toLowerCase()} • ${plan.annualReturnPercent.toStringAsFixed(1)}% p.a. • ${item.paidCount}/$totalCount paid',
+                style: AppTypography.caption,
+              ),
+              const SizedBox(height: AppSpacing.xs),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Started ${DateFormat('d MMM yyyy').format(plan.startDate)}'
-                    '${plan.endDate != null ? ' • Ends ${DateFormat('d MMM yyyy').format(plan.endDate!)}' : ''}',
-                    style: AppTypography.caption.copyWith(fontSize: 12),
+                    'Balance: ${formatInr(metrics.currentBalancePaise)}',
+                    style: AppTypography.amountRow,
                   ),
+                  if (!isGold) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      '+${formatInr(metrics.expectedReturnsPaise)} est.',
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.success,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                  const Spacer(),
                   Text('$pct%', style: AppTypography.caption),
                 ],
               ),
               const SizedBox(height: AppSpacing.xs),
               SubtleProgressBar(
                 progress: metrics.progress,
-                fillColor: AppColors.signatureForest,
+                fillColor: item.isCompleted
+                    ? AppColors.success
+                    : AppColors.signatureForest,
               ),
             ],
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => _showTopUpDialog(context, ref, plan),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Top Up'),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Edit plan',
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                onPressed: () => _showSavingsSheet(context, existing: item),
+              ),
+              IconButton(
+                tooltip: 'Delete plan',
+                icon: const Icon(
+                  Icons.delete_outline,
+                  size: 20,
+                  color: AppColors.signatureCoral,
                 ),
-                const SizedBox(width: AppSpacing.xs),
-                IconButton(
-                  tooltip: 'Delete plan',
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    color: AppColors.signatureCoral,
+                onPressed: () => _confirmDelete(context, ref, plan),
+              ),
+            ],
+          ),
+          children: [
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Payment Schedule (${item.paidCount}/$totalCount)',
+                    style: AppTypography.caption,
                   ),
-                  onPressed: () => _confirmDelete(context, ref, plan),
-                ),
-              ],
+                  TextButton.icon(
+                    onPressed: () => _showTopUpDialog(context, ref, plan),
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('Top Up'),
+                  ),
+                ],
+              ),
             ),
+            for (var i = 0; i < item.installments.length; i++) ...[
+              const Divider(height: 1),
+              _SavingsInstallmentRow(installment: item.installments[i]),
+            ],
+            if (item.topUps.isNotEmpty) ...[
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Extra Top-Ups: ${item.topUps.map((t) => formatInr(t.amountPaise)).join(', ')}',
+                    style: AppTypography.caption,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -328,7 +384,7 @@ class _SavingsPlanCard extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Savings Plan'),
-        content: Text('Delete "${plan.name}"?'),
+        content: Text('Delete "${plan.name}" and all its payment schedule?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -347,6 +403,70 @@ class _SavingsPlanCard extends ConsumerWidget {
     if (confirmed == true) {
       await ref.read(databaseProvider).deleteSavingsPlan(plan.id);
     }
+  }
+}
+
+class _SavingsInstallmentRow extends ConsumerWidget {
+  const _SavingsInstallmentRow({required this.installment});
+
+  final SavingsInstallment installment;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isPaid = installment.isPaid;
+    final dueText = DateFormat('d MMM yyyy').format(installment.dueDate);
+
+    return InkWell(
+      onTap: () =>
+          ref.read(databaseProvider).toggleSavingsInstallmentPaid(installment),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              isPaid ? Icons.check_circle : Icons.radio_button_unchecked,
+              color: isPaid ? AppColors.success : AppColors.muted,
+              size: 20,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Due $dueText', style: AppTypography.bodyMd),
+                  if (isPaid && installment.paidAt != null)
+                    Text(
+                      'Paid on ${DateFormat('d MMM yyyy').format(installment.paidAt!)}',
+                      style: AppTypography.caption.copyWith(fontSize: 11),
+                    ),
+                ],
+              ),
+            ),
+            Text(formatInr(installment.amountPaise), style: AppTypography.amountRow),
+            const SizedBox(width: AppSpacing.sm),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: isPaid
+                    ? AppColors.signatureMint.withValues(alpha: 0.45)
+                    : AppColors.signaturePeach.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(AppRadii.full),
+              ),
+              child: Text(
+                isPaid ? 'Paid' : 'Pending',
+                style: AppTypography.caption.copyWith(
+                  color: isPaid ? AppColors.signatureForest : AppColors.signatureCoral,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -397,7 +517,7 @@ class _TopUpDialogState extends State<_TopUpDialog> {
         ),
         FilledButton(
           onPressed: () {
-            if (!_formKey.currentState!.validate()) return;
+            if (!formKeyValid()) return;
             Navigator.of(context).pop(parseInrToPaise(_controller.text));
           },
           child: const Text('Add'),
@@ -405,9 +525,14 @@ class _TopUpDialogState extends State<_TopUpDialog> {
       ],
     );
   }
+
+  bool formKeyValid() => _formKey.currentState?.validate() ?? false;
 }
 
-Future<void> _showAddSavingsSheet(BuildContext context) {
+Future<void> _showSavingsSheet(
+  BuildContext context, {
+  SavingsPlanWithTopUps? existing,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -416,36 +541,114 @@ Future<void> _showAddSavingsSheet(BuildContext context) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.lg)),
     ),
-    builder: (ctx) => const _AddSavingsPlanSheet(),
+    builder: (ctx) => _SavingsPlanSheet(existing: existing),
   );
 }
 
-class _AddSavingsPlanSheet extends ConsumerStatefulWidget {
-  const _AddSavingsPlanSheet();
+class _SavingsPlanSheet extends ConsumerStatefulWidget {
+  const _SavingsPlanSheet({this.existing});
+
+  final SavingsPlanWithTopUps? existing;
 
   @override
-  ConsumerState<_AddSavingsPlanSheet> createState() => _AddSavingsPlanSheetState();
+  ConsumerState<_SavingsPlanSheet> createState() => _SavingsPlanSheetState();
 }
 
-class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
+class _SavingsPlanSheetState extends ConsumerState<_SavingsPlanSheet> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _amountController = TextEditingController();
-  final _returnsController = TextEditingController(text: '7.0');
+  late final TextEditingController _nameController;
+  late final TextEditingController _amountController;
+  late final TextEditingController _returnsController;
+  late final TextEditingController _durationController;
 
-  SavingsType _type = SavingsType.rd;
-  SavingsFrequency _frequency = SavingsFrequency.monthly;
-  DateTime _startDate = DateTime.now();
+  late SavingsType _type;
+  late SavingsFrequency _frequency;
+  late DateTime _startDate;
   DateTime? _endDate;
   String? _dateError;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    if (existing != null) {
+      final p = existing.plan;
+      _nameController = TextEditingController(text: p.name);
+      _amountController = TextEditingController(
+        text: p.amountPaise % 100 == 0
+            ? '${p.amountPaise ~/ 100}'
+            : (p.amountPaise / 100).toStringAsFixed(2),
+      );
+      _returnsController = TextEditingController(
+        text: p.annualReturnPercent.toString(),
+      );
+      _type = SavingsType.fromStorage(p.planType);
+      _frequency = SavingsFrequency.fromStorage(p.frequency);
+      _startDate = p.startDate;
+      _endDate = p.endDate;
+      _durationController = TextEditingController(
+        text: (p.endDate != null && existing.installments.isNotEmpty)
+            ? '${existing.installments.length}'
+            : '',
+      );
+    } else {
+      _nameController = TextEditingController();
+      _amountController = TextEditingController();
+      _returnsController = TextEditingController(text: '7.0');
+      _durationController = TextEditingController();
+      _type = SavingsType.rd;
+      _frequency = SavingsFrequency.monthly;
+      _startDate = DateTime.now();
+      _endDate = null;
+    }
+  }
 
   @override
   void dispose() {
     _nameController.dispose();
     _amountController.dispose();
     _returnsController.dispose();
+    _durationController.dispose();
     super.dispose();
+  }
+
+  String get _durationLabel => switch (_frequency) {
+        SavingsFrequency.daily => 'No. of days (Opt.)',
+        SavingsFrequency.weekly => 'No. of weeks (Opt.)',
+        SavingsFrequency.monthly => 'No. of months (Opt.)',
+        SavingsFrequency.yearly => 'No. of years (Opt.)',
+        SavingsFrequency.oneTime => 'Duration',
+      };
+
+  DateTime _calculateEndDate(DateTime start, SavingsFrequency freq, int count) {
+    final steps = count - 1;
+    return switch (freq) {
+      SavingsFrequency.oneTime => start,
+      SavingsFrequency.daily => start.add(Duration(days: steps)),
+      SavingsFrequency.weekly => start.add(Duration(days: steps * 7)),
+      SavingsFrequency.monthly =>
+        clampDayInMonth(start.year, start.month + steps, start.day),
+      SavingsFrequency.yearly =>
+        clampDayInMonth(start.year + steps, start.month, start.day),
+    };
+  }
+
+  void _syncEndDateFromDuration(String raw) {
+    final count = int.tryParse(raw.trim());
+    if (count == null || count < 1 || count > 600) {
+      if (raw.trim().isEmpty) {
+        setState(() {
+          _endDate = null;
+          _dateError = null;
+        });
+      }
+      return;
+    }
+    setState(() {
+      _endDate = _calculateEndDate(_startDate, _frequency, count);
+      _dateError = null;
+    });
   }
 
   Future<void> _pickDate({required bool isStart}) async {
@@ -460,8 +663,13 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
     setState(() {
       if (isStart) {
         _startDate = picked;
+        final count = int.tryParse(_durationController.text.trim());
+        if (count != null && count >= 1 && count <= 600) {
+          _endDate = _calculateEndDate(_startDate, _frequency, count);
+        }
       } else {
         _endDate = picked;
+        _durationController.clear();
       }
       _dateError = (_endDate != null && _endDate!.isBefore(_startDate))
           ? 'End date must be on or after Start date'
@@ -471,7 +679,9 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
 
   Future<void> _submit() async {
     final isGold = _type == SavingsType.gold;
-    if (!isGold && _endDate != null && _endDate!.isBefore(_startDate)) {
+    final effectiveEndDate =
+        _frequency == SavingsFrequency.oneTime ? null : _endDate;
+    if (effectiveEndDate != null && effectiveEndDate.isBefore(_startDate)) {
       setState(() => _dateError = 'End date must be on or after Start date');
       return;
     }
@@ -481,15 +691,31 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
     final rate = isGold ? 0.0 : double.parse(_returnsController.text.trim());
     setState(() => _saving = true);
     try {
-      await ref.read(databaseProvider).createSavingsPlan(
-            name: _nameController.text,
-            planType: _type.storageValue,
-            amountPaise: paise,
-            annualReturnPercent: rate,
-            frequency: isGold ? SavingsFrequency.yearly.storageValue : _frequency.storageValue,
-            startDate: _startDate,
-            endDate: isGold ? null : _endDate,
-          );
+      final db = ref.read(databaseProvider);
+      final existing = widget.existing;
+      if (existing == null) {
+        await db.createSavingsPlan(
+          name: _nameController.text,
+          planType: _type.storageValue,
+          amountPaise: paise,
+          annualReturnPercent: rate,
+          frequency: _frequency.storageValue,
+          startDate: _startDate,
+          endDate: effectiveEndDate,
+        );
+      } else {
+        await db.updateSavingsPlanWithInstallments(
+          existingPlan: existing.plan,
+          existingInstallments: existing.installments,
+          name: _nameController.text,
+          planType: _type.storageValue,
+          amountPaise: paise,
+          annualReturnPercent: rate,
+          frequency: _frequency.storageValue,
+          startDate: _startDate,
+          endDate: effectiveEndDate,
+        );
+      }
       if (mounted) Navigator.of(context).pop();
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -498,6 +724,7 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isEdit = widget.existing != null;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final isGold = _type == SavingsType.gold;
 
@@ -515,16 +742,21 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Add Savings Plan', style: AppTypography.titleLg),
+              Text(
+                isEdit ? 'Edit Savings Plan' : 'Add Savings Plan',
+                style: AppTypography.titleLg,
+              ),
               const SizedBox(height: AppSpacing.md),
               TextFormField(
                 controller: _nameController,
-                autofocus: true,
+                autofocus: !isEdit,
                 maxLength: 120,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
                   labelText: 'Plan name',
-                  hintText: isGold ? 'e.g. Digital Gold, 24K Coin' : 'e.g. Emergency Fund, SBI RD',
+                  hintText: isGold
+                      ? 'e.g. Digital Gold, 24K Coin'
+                      : 'e.g. Emergency Fund, SBI RD',
                   counterText: '',
                 ),
                 validator: (v) =>
@@ -542,13 +774,20 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
                       selected: _type == t,
                       onSelected: (_) => setState(() {
                         _type = t;
-                        if (t == SavingsType.gold) _dateError = null;
+                        if (t == SavingsType.gold) {
+                          _dateError = null;
+                          if (_frequency == SavingsFrequency.oneTime) {
+                            _frequency = SavingsFrequency.monthly;
+                          }
+                        } else if (_frequency == SavingsFrequency.oneTime) {
+                          _frequency = SavingsFrequency.monthly;
+                        }
                       }),
                     ),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              if (isGold)
+              if (isGold) ...[
                 TextFormField(
                   controller: _amountController,
                   keyboardType:
@@ -563,8 +802,25 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
                   validator: (v) => parseInrToPaise(v ?? '') == null
                       ? 'Invalid amount'
                       : null,
-                )
-              else ...[
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                const Text('Frequency', style: AppTypography.caption),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  children: [
+                    for (final f in SavingsFrequency.values)
+                      ChoiceChip(
+                        label: Text(f.label),
+                        selected: _frequency == f,
+                        onSelected: (_) {
+                          setState(() => _frequency = f);
+                          _syncEndDateFromDuration(_durationController.text);
+                        },
+                      ),
+                  ],
+                ),
+              ] else ...[
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -624,13 +880,39 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
                 Wrap(
                   spacing: AppSpacing.xs,
                   children: [
-                    for (final f in SavingsFrequency.values)
+                    for (final f in SavingsFrequency.values
+                        .where((f) => f != SavingsFrequency.oneTime))
                       ChoiceChip(
                         label: Text(f.label),
                         selected: _frequency == f,
-                        onSelected: (_) => setState(() => _frequency = f),
+                        onSelected: (_) {
+                          setState(() => _frequency = f);
+                          _syncEndDateFromDuration(_durationController.text);
+                        },
                       ),
                   ],
+                ),
+              ],
+              if (_frequency != SavingsFrequency.oneTime) ...[
+                const SizedBox(height: AppSpacing.sm),
+                TextFormField(
+                  controller: _durationController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  onChanged: _syncEndDateFromDuration,
+                  decoration: InputDecoration(
+                    labelText: _durationLabel,
+                    hintText: 'e.g. 12',
+                  ),
+                  validator: (v) {
+                    final text = (v ?? '').trim();
+                    if (text.isEmpty) return null;
+                    final n = int.tryParse(text);
+                    if (n == null || n < 1 || n > 600) {
+                      return 'Enter 1 to 600';
+                    }
+                    return null;
+                  },
                 ),
               ],
               const SizedBox(height: AppSpacing.sm),
@@ -643,7 +925,9 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isGold ? 'Purchase date' : 'Start date',
+                            isGold && _frequency == SavingsFrequency.oneTime
+                                ? 'Purchase date'
+                                : 'Start date',
                             style: AppTypography.caption,
                           ),
                           Text(DateFormat('d MMM yyyy').format(_startDate)),
@@ -651,7 +935,7 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
                       ),
                     ),
                   ),
-                  if (!isGold) ...[
+                  if (_frequency != SavingsFrequency.oneTime) ...[
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: OutlinedButton(
@@ -679,6 +963,7 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
                               GestureDetector(
                                 onTap: () => setState(() {
                                   _endDate = null;
+                                  _durationController.clear();
                                   _dateError = null;
                                 }),
                                 child: const Icon(Icons.close, size: 16),
@@ -690,7 +975,7 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
                   ],
                 ],
               ),
-              if (!isGold && _dateError != null) ...[
+              if (_frequency != SavingsFrequency.oneTime && _dateError != null) ...[
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   _dateError!,
@@ -700,7 +985,9 @@ class _AddSavingsPlanSheetState extends ConsumerState<_AddSavingsPlanSheet> {
               const SizedBox(height: AppSpacing.md),
               FilledButton(
                 onPressed: _saving ? null : _submit,
-                child: Text(_saving ? 'Saving...' : 'Save Plan'),
+                child: Text(
+                  _saving ? 'Saving...' : (isEdit ? 'Update Plan' : 'Save Plan'),
+                ),
               ),
             ],
           ),

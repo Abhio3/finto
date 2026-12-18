@@ -2,7 +2,10 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:finance_tracker/core/money.dart';
 import 'package:finance_tracker/data/database.dart';
+import 'package:finance_tracker/data/excel_backup.dart';
 import 'package:finance_tracker/domain/savings_calculator.dart';
+import 'package:finance_tracker/domain/spend_category.dart';
+import 'package:finance_tracker/ui/widgets/calculator_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -407,6 +410,280 @@ void main() {
       expect(metrics.expectedReturnsPaise, greaterThan(0));
       expect(metrics.progress, greaterThan(0.4));
       expect(metrics.progress, lessThan(0.7));
+    });
+
+    test('computes monthly recurring Gold balance and monthly savings outflow', () {
+      final plan = SavingsPlan(
+        id: 4,
+        name: 'Monthly Gold',
+        planType: 'gold',
+        amountPaise: 800000, // ₹8,000/month
+        annualReturnPercent: 0,
+        frequency: 'monthly',
+        startDate: DateTime(2026, 12, 1),
+        endDate: null,
+        createdAt: DateTime(2026, 12, 1),
+      );
+      final wrapped = [SavingsPlanWithTopUps(plan: plan, topUps: const [])];
+
+      // 2 months elapsed (Dec 2026 + Jan 2027) = ₹16,000
+      final janMetrics = computeSavingsMetrics(
+        wrapped.first,
+        asOf: DateTime(2027, 1, 15),
+      );
+      expect(janMetrics.currentBalancePaise, 1600000);
+      expect(janMetrics.expectedReturnsPaise, 0);
+
+      expect(computeSavingsOutflowForMonth(wrapped, DateTime(2026, 11, 1)), 0);
+      expect(computeSavingsOutflowForMonth(wrapped, DateTime(2026, 12, 1)), 800000);
+      expect(computeSavingsOutflowForMonth(wrapped, DateTime(2027, 1, 1)), 800000);
+    });
+  });
+
+  group('Excel Backup & Sample Template', () {
+    test('exports full DB to Excel and imports round-trip cleanly', () async {
+      final sourceDb = AppDatabase(NativeDatabase.memory());
+      addTearDown(sourceDb.close);
+
+      await sourceDb.completeOnboarding(
+        name: 'Abhishek',
+        incomeTitle: 'Salary',
+        incomeAmountPaise: 1400000,
+        isRecurring: true,
+        incomeMonth: DateTime(2026, 12, 1),
+      );
+      await sourceDb.addSpend(
+        title: 'Coffee',
+        amountPaise: 5000,
+        category: 'snacks',
+        isRecurring: false,
+        spentAt: DateTime(2026, 12, 14, 7, 30),
+      );
+      await sourceDb.createLoanWithInstallments(
+        title: 'Phone EMI',
+        amountPaise: 200000,
+        dueDay: 5,
+        fromMonth: DateTime(2026, 12, 1),
+        toMonth: DateTime(2027, 1, 1),
+      );
+      final srcLoans = await sourceDb.getAllLoansWithInstallments();
+      await sourceDb.toggleInstallmentPaid(srcLoans.first.installments.first);
+
+      await sourceDb.createSavingsPlan(
+        name: 'Gold Monthly',
+        planType: 'gold',
+        amountPaise: 800000,
+        annualReturnPercent: 0,
+        frequency: 'monthly',
+        startDate: DateTime(2026, 12, 1),
+      );
+
+      final bytes = await exportDatabaseToExcelBytes(sourceDb);
+
+      final targetDb = AppDatabase(NativeDatabase.memory());
+      addTearDown(targetDb.close);
+
+      final result = await importExcelBytesIntoDatabase(
+        targetDb,
+        bytes,
+        replaceExisting: true,
+      );
+      expect(result.incomesCount, 1);
+      expect(result.spendsCount, 1);
+      expect(result.loansCount, 1);
+      expect(result.installmentsCount, 2);
+      expect(result.savingsCount, 1);
+
+      final profile = await targetDb.getSingleUserProfile();
+      expect(profile?.name, 'Abhishek');
+
+      final restoredLoans = await targetDb.getAllLoansWithInstallments();
+      expect(restoredLoans.first.paidCount, 1);
+      expect(restoredLoans.first.pendingCount, 1);
+
+      final restoredSavings = await targetDb.getAllSavingsPlansWithTopUps();
+      expect(restoredSavings.first.installments.length, 12);
+      expect(restoredSavings.first.paidCount, 0);
+    });
+
+    test('savings plan generates installments, toggles paid, and preserves paid on edit', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      await db.createSavingsPlan(
+        name: 'Ashok Gold Plan',
+        planType: 'gold',
+        amountPaise: 200000, // ₹2,000/month
+        annualReturnPercent: 0,
+        frequency: 'monthly',
+        startDate: DateTime(2026, 12, 14),
+      );
+
+      var plans = await db.watchSavingsPlans().first;
+      expect(plans.first.installments.length, 12);
+      expect(plans.first.paidCount, 0);
+      expect(computeSavingsMetrics(plans.first).currentBalancePaise, 0);
+
+      await db.toggleSavingsInstallmentPaid(plans.first.installments.first);
+      plans = await db.watchSavingsPlans().first;
+      expect(plans.first.paidCount, 1);
+      expect(computeSavingsMetrics(plans.first).currentBalancePaise, 200000);
+
+      await db.updateSavingsPlanWithInstallments(
+        existingPlan: plans.first.plan,
+        existingInstallments: plans.first.installments,
+        name: 'Ashok Gold Updated',
+        planType: 'gold',
+        amountPaise: 250000,
+        annualReturnPercent: 0,
+        frequency: 'monthly',
+        startDate: DateTime(2026, 12, 15),
+      );
+      plans = await db.watchSavingsPlans().first;
+      expect(plans.first.plan.name, 'Ashok Gold Updated');
+      expect(plans.first.paidCount, 1);
+      expect(computeSavingsMetrics(plans.first).currentBalancePaise, 250000);
+    });
+
+    test('v3 to v4 upgrade creates savings_installments and preserves existing balance', () async {
+      final upgradedDb = AppDatabase(
+        NativeDatabase.memory(
+          setup: (rawDb) {
+            rawDb.execute('''
+              CREATE TABLE user_profiles (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+              );
+              CREATE TABLE incomes (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL,
+                is_recurring INTEGER NOT NULL DEFAULT 1,
+                month INTEGER NOT NULL,
+                created_at INTEGER NOT NULL
+              );
+              CREATE TABLE spends (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL,
+                category TEXT NOT NULL DEFAULT 'misc',
+                is_recurring INTEGER NOT NULL DEFAULT 0,
+                spent_at INTEGER NOT NULL
+              );
+              CREATE TABLE loans (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL,
+                due_day INTEGER NOT NULL,
+                from_month INTEGER NOT NULL,
+                to_month INTEGER NOT NULL,
+                created_at INTEGER NOT NULL
+              );
+              CREATE TABLE loan_installments (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                loan_id INTEGER NOT NULL REFERENCES loans (id) ON DELETE CASCADE,
+                due_date INTEGER NOT NULL,
+                amount_paise INTEGER NOT NULL,
+                is_paid INTEGER NOT NULL DEFAULT 0,
+                paid_at INTEGER NULL
+              );
+              CREATE TABLE savings_plans (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                plan_type TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL,
+                annual_return_percent REAL NOT NULL,
+                frequency TEXT NOT NULL,
+                start_date INTEGER NOT NULL,
+                end_date INTEGER NULL,
+                created_at INTEGER NOT NULL
+              );
+              CREATE TABLE savings_top_ups (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                plan_id INTEGER NOT NULL REFERENCES savings_plans (id) ON DELETE CASCADE,
+                amount_paise INTEGER NOT NULL,
+                deposited_at INTEGER NOT NULL
+              );
+              INSERT INTO savings_plans (name, plan_type, amount_paise, annual_return_percent, frequency, start_date, created_at)
+                VALUES ('Ashok Gold Plan', 'gold', 200000, 0.0, 'monthly', ${DateTime(2025, 1, 1).millisecondsSinceEpoch ~/ 1000}, ${DateTime(2025, 1, 1).millisecondsSinceEpoch ~/ 1000});
+              PRAGMA user_version = 3;
+            ''');
+          },
+        ),
+      );
+      addTearDown(upgradedDb.close);
+
+      final plans = await upgradedDb.watchSavingsPlans().first;
+      expect(plans.length, 1);
+      expect(plans.first.installments.length, 12);
+      expect(plans.first.paidCount, 12);
+      expect(computeSavingsMetrics(plans.first).currentBalancePaise, 2400000);
+    });
+
+    test('sample template imports cleanly into a new database', () async {
+      final sampleBytes = buildSampleTemplateExcelBytes();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final result = await importExcelBytesIntoDatabase(
+        db,
+        sampleBytes,
+        replaceExisting: true,
+      );
+      expect(result.incomesCount, 1);
+      expect(result.spendsCount, 2);
+      expect(result.loansCount, 1);
+      expect(result.installmentsCount, 2);
+      expect(result.savingsCount, 1);
+    });
+  });
+
+  group('CalculatorEngine', () {
+    test('handles +, -, ×, ÷, decimals, chaining, and divide-by-zero', () {
+      final calc = CalculatorEngine();
+      calc
+        ..inputDigit('1')
+        ..inputDigit('2')
+        ..inputOperator('+')
+        ..inputDigit('8')
+        ..evaluate();
+      expect(calc.display, '20');
+
+      calc
+        ..inputOperator('−')
+        ..inputDigit('5')
+        ..inputOperator('×')
+        ..inputDigit('3')
+        ..evaluate();
+      expect(calc.display, '45');
+
+      calc
+        ..inputOperator('÷')
+        ..inputDigit('2')
+        ..evaluate();
+      expect(calc.display, '22.5');
+
+      calc
+        ..inputOperator('÷')
+        ..inputDigit('0')
+        ..evaluate();
+      expect(calc.display, 'Error');
+
+      calc.clear();
+      expect(calc.display, '0');
+    });
+  });
+
+  group('SpendCategory custom categories', () {
+    test('normalizes built-ins, preserves custom names, and merges cleanly', () {
+      expect(SpendCategory.normalizeStorage('Food'), 'food');
+      expect(SpendCategory.normalizeStorage('  Travel  '), 'Travel');
+      expect(SpendCategory.labelFor('food'), 'Food');
+      expect(SpendCategory.labelFor('Travel'), 'Travel');
+
+      final merged = SpendCategory.mergeCategories(['food', 'Travel', 'travel', 'Gym']);
+      expect(merged, ['fuel', 'food', 'snacks', 'bills', 'misc', 'Travel', 'Gym']);
     });
   });
 }

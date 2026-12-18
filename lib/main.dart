@@ -8,6 +8,7 @@ import 'ui/screens/dashboard_screen.dart';
 import 'ui/screens/loans_screen.dart';
 import 'ui/screens/onboarding_screen.dart';
 import 'ui/screens/savings_screen.dart';
+import 'ui/widgets/calculator_sheet.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -72,8 +73,13 @@ class MainShell extends ConsumerWidget {
         ),
         child: NavigationBar(
           selectedIndex: currentIndex,
-          onDestinationSelected: (index) =>
-              ref.read(navIndexProvider.notifier).setIndex(index),
+          onDestinationSelected: (index) {
+            if (index == _screens.length) {
+              showCalculatorSheet(context);
+              return;
+            }
+            ref.read(navIndexProvider.notifier).setIndex(index);
+          },
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
@@ -94,6 +100,11 @@ class MainShell extends ConsumerWidget {
               icon: Icon(Icons.savings_outlined),
               selectedIcon: Icon(Icons.savings),
               label: 'Savings',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.calculate_outlined),
+              selectedIcon: Icon(Icons.calculate),
+              label: 'Calc',
             ),
           ],
         ),
