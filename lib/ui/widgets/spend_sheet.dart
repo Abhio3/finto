@@ -34,11 +34,76 @@ class _SpendSheetContent extends ConsumerStatefulWidget {
   ConsumerState<_SpendSheetContent> createState() => _SpendSheetContentState();
 }
 
+/// Prompts the user for a new custom spend category name and returns its normalized storage key.
+Future<String?> promptCustomSpendCategory(BuildContext context) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) => const _NewCategoryDialog(),
+  );
+}
+
+class _NewCategoryDialog extends StatefulWidget {
+  const _NewCategoryDialog();
+
+  @override
+  State<_NewCategoryDialog> createState() => _NewCategoryDialogState();
+}
+
+class _NewCategoryDialogState extends State<_NewCategoryDialog> {
+  final _controller = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(context).pop(SpendCategory.normalizeStorage(_controller.text));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('New Category'),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _controller,
+          autofocus: true,
+          maxLength: 24,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Category name',
+            hintText: 'e.g. Travel, Health',
+          ),
+          validator: (v) =>
+              (v == null || v.trim().isEmpty) ? 'Enter a category name' : null,
+          onFieldSubmitted: (_) => _submit(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('Add'),
+        ),
+      ],
+    );
+  }
+}
+
 class _SpendSheetContentState extends ConsumerState<_SpendSheetContent> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _amountController;
-  late SpendCategory _category;
+  late String _category;
+  String? _draftCustomCategory;
   late bool _isRecurring;
   late DateTime _spentAt;
   bool _saving = false;
@@ -56,8 +121,8 @@ class _SpendSheetContentState extends ConsumerState<_SpendSheetContent> {
               : (e.amountPaise / 100).toStringAsFixed(2)),
     );
     _category = e == null
-        ? SpendCategory.misc
-        : SpendCategory.fromStorage(e.category);
+        ? SpendCategory.misc.storageValue
+        : SpendCategory.normalizeStorage(e.category);
     _isRecurring = e?.isRecurring ?? false;
     _spentAt = e?.spentAt ?? DateTime.now();
   }
@@ -103,7 +168,7 @@ class _SpendSheetContentState extends ConsumerState<_SpendSheetContent> {
         await db.addSpend(
           title: _titleController.text,
           amountPaise: paise,
-          category: _category.storageValue,
+          category: _category,
           isRecurring: _isRecurring,
           spentAt: _spentAt,
         );
@@ -112,7 +177,7 @@ class _SpendSheetContentState extends ConsumerState<_SpendSheetContent> {
           widget.existing!.copyWith(
             title: _titleController.text.trim(),
             amountPaise: paise,
-            category: _category.storageValue,
+            category: _category,
             isRecurring: _isRecurring,
             spentAt: _spentAt,
           ),
@@ -124,10 +189,26 @@ class _SpendSheetContentState extends ConsumerState<_SpendSheetContent> {
     }
   }
 
+  Future<void> _addCustomCategory() async {
+    final created = await promptCustomSpendCategory(context);
+    if (created == null || !mounted) return;
+    setState(() {
+      _draftCustomCategory = created;
+      _category = created;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.existing != null;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final baseCategories = ref.watch(spendCategoriesProvider).value ??
+        [for (final c in SpendCategory.values) c.storageValue];
+    final categories = SpendCategory.mergeCategories([
+      ...baseCategories,
+      _category,
+      ?_draftCustomCategory,
+    ]);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -187,12 +268,39 @@ class _SpendSheetContentState extends ConsumerState<_SpendSheetContent> {
                 spacing: AppSpacing.xs,
                 runSpacing: AppSpacing.xxs,
                 children: [
-                  for (final c in SpendCategory.values)
-                    ChoiceChip(
-                      label: Text(c.label),
-                      selected: _category == c,
-                      onSelected: (_) => setState(() => _category = c),
+                  for (final c in categories)
+                    Builder(
+                      builder: (context) {
+                        final selected =
+                            _category.toLowerCase() == c.toLowerCase();
+                        return ChoiceChip(
+                          label: Text(SpendCategory.labelFor(c)),
+                          selected: selected,
+                          checkmarkColor: AppColors.ink,
+                          selectedColor: AppColors.signatureYellow,
+                          labelStyle: TextStyle(
+                            color: AppColors.ink,
+                            fontWeight:
+                                selected ? FontWeight.w600 : FontWeight.w400,
+                          ),
+                          onSelected: (_) => setState(() => _category = c),
+                        );
+                      },
                     ),
+                  ActionChip(
+                    avatar: const Icon(
+                      Icons.add,
+                      size: 16,
+                      color: AppColors.onPrimary,
+                    ),
+                    label: const Text(
+                      'New',
+                      style: TextStyle(color: AppColors.onPrimary),
+                    ),
+                    backgroundColor: AppColors.primary,
+                    side: BorderSide.none,
+                    onPressed: _addCustomCategory,
+                  ),
                 ],
               ),
               CheckboxListTile(

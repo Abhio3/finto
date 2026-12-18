@@ -478,11 +478,11 @@ class _RecentSpendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final category = SpendCategory.fromStorage(spend.category);
+    final categoryLabel = SpendCategory.labelFor(spend.category);
     final dateText = DateFormat('d MMM yyyy • h:mm a').format(spend.spentAt);
     final subtitle = spend.isRecurring
-        ? '${category.label} • Recurring • $dateText'
-        : '${category.label} • $dateText';
+        ? '$categoryLabel • Recurring • $dateText'
+        : '$categoryLabel • $dateText';
 
     return InkWell(
       onTap: () => showSpendSheet(context, existing: spend),
@@ -545,13 +545,18 @@ class _CategoryBreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spends = spendsAsync.value ?? const <Spend>[];
-    final totalsByCat = <SpendCategory, int>{
-      for (final c in SpendCategory.values) c: 0,
-    };
+    final orderedCats = SpendCategory.mergeCategories(
+      spends.map((s) => s.category),
+    );
+    final totalsByCat = <String, int>{for (final c in orderedCats) c: 0};
     var totalSpendsPaise = 0;
     for (final s in spends) {
-      final cat = SpendCategory.fromStorage(s.category);
-      totalsByCat[cat] = (totalsByCat[cat] ?? 0) + s.amountPaise;
+      final cat = SpendCategory.normalizeStorage(s.category);
+      final key = orderedCats.firstWhere(
+        (c) => c.toLowerCase() == cat.toLowerCase(),
+        orElse: () => cat,
+      );
+      totalsByCat[key] = (totalsByCat[key] ?? 0) + s.amountPaise;
       totalSpendsPaise += s.amountPaise;
     }
 
@@ -573,15 +578,14 @@ class _CategoryBreakdownCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (var i = 0; i < SpendCategory.values.length; i++) ...[
+            for (var i = 0; i < orderedCats.length; i++) ...[
               if (i > 0) const SizedBox(height: AppSpacing.sm),
               _CategoryBarRow(
-                label: SpendCategory.values[i].label,
-                amountPaise: totalsByCat[SpendCategory.values[i]] ?? 0,
+                label: SpendCategory.labelFor(orderedCats[i]),
+                amountPaise: totalsByCat[orderedCats[i]] ?? 0,
                 ratio: totalSpendsPaise == 0
                     ? 0.0
-                    : (totalsByCat[SpendCategory.values[i]] ?? 0) /
-                        totalSpendsPaise,
+                    : (totalsByCat[orderedCats[i]] ?? 0) / totalSpendsPaise,
                 barColor: AppColors.ink,
               ),
             ],

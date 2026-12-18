@@ -28,7 +28,8 @@ class _DailySpendsScreenState extends ConsumerState<DailySpendsScreen> {
   final _nameController = TextEditingController();
   final _amountController = TextEditingController();
 
-  SpendCategory _category = SpendCategory.misc;
+  String _category = SpendCategory.misc.storageValue;
+  String? _draftCustomCategory;
   bool _isRecurring = false;
   int _pageIndex = _maxMonthsBack;
   bool _saving = false;
@@ -68,7 +69,7 @@ class _DailySpendsScreenState extends ConsumerState<DailySpendsScreen> {
       await db.addSpend(
         title: _nameController.text,
         amountPaise: paise,
-        category: _category.storageValue,
+        category: _category,
         isRecurring: _isRecurring,
         spentAt: spentAt,
       );
@@ -76,7 +77,7 @@ class _DailySpendsScreenState extends ConsumerState<DailySpendsScreen> {
       _amountController.clear();
       setState(() {
         _isRecurring = false;
-        _category = SpendCategory.misc;
+        _category = SpendCategory.misc.storageValue;
       });
       if (mounted) FocusScope.of(context).unfocus();
     } finally {
@@ -93,9 +94,25 @@ class _DailySpendsScreenState extends ConsumerState<DailySpendsScreen> {
     );
   }
 
+  Future<void> _addCustomCategory() async {
+    final created = await promptCustomSpendCategory(context);
+    if (created == null || !mounted) return;
+    setState(() {
+      _draftCustomCategory = created;
+      _category = created;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final activeMonth = _monthAtPage(_pageIndex);
+    final baseCategories = ref.watch(spendCategoriesProvider).value ??
+        [for (final c in SpendCategory.values) c.storageValue];
+    final categories = SpendCategory.mergeCategories([
+      ...baseCategories,
+      _category,
+      ?_draftCustomCategory,
+    ]);
 
     return SafeArea(
       child: Column(
@@ -179,15 +196,45 @@ class _DailySpendsScreenState extends ConsumerState<DailySpendsScreen> {
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
-                            for (final c in SpendCategory.values) ...[
-                              ChoiceChip(
-                                label: Text(c.label),
-                                selected: _category == c,
-                                visualDensity: VisualDensity.compact,
-                                onSelected: (_) => setState(() => _category = c),
+                            for (final c in categories) ...[
+                              Builder(
+                                builder: (context) {
+                                  final selected =
+                                      _category.toLowerCase() == c.toLowerCase();
+                                  return ChoiceChip(
+                                    label: Text(SpendCategory.labelFor(c)),
+                                    selected: selected,
+                                    checkmarkColor: AppColors.ink,
+                                    selectedColor: AppColors.signatureYellow,
+                                    labelStyle: TextStyle(
+                                      color: AppColors.ink,
+                                      fontWeight: selected
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                    onSelected: (_) =>
+                                        setState(() => _category = c),
+                                  );
+                                },
                               ),
                               const SizedBox(width: AppSpacing.xs),
                             ],
+                            ActionChip(
+                              avatar: const Icon(
+                                Icons.add,
+                                size: 16,
+                                color: AppColors.onPrimary,
+                              ),
+                              label: const Text(
+                                'New',
+                                style: TextStyle(color: AppColors.onPrimary),
+                              ),
+                              backgroundColor: AppColors.primary,
+                              side: BorderSide.none,
+                              visualDensity: VisualDensity.compact,
+                              onPressed: _addCustomCategory,
+                            ),
                           ],
                         ),
                       ),
@@ -383,11 +430,11 @@ class _SpendListTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final category = SpendCategory.fromStorage(spend.category);
+    final categoryLabel = SpendCategory.labelFor(spend.category);
     final dateText = DateFormat('d MMM yyyy • h:mm a').format(spend.spentAt);
     final subtitleText = spend.isRecurring
-        ? '${category.label} • Recurring • $dateText'
-        : '${category.label} • $dateText';
+        ? '$categoryLabel • Recurring • $dateText'
+        : '$categoryLabel • $dateText';
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(

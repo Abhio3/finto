@@ -204,12 +204,15 @@ ThemeData buildAppTheme() {
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
+      height: 64,
       backgroundColor: AppColors.canvas,
       indicatorColor: AppColors.signatureCream,
       surfaceTintColor: Colors.transparent,
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return AppTypography.caption.copyWith(
+          fontSize: 11,
+          letterSpacing: 0.1,
           color: selected ? AppColors.ink : AppColors.muted,
           fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
         );
@@ -218,7 +221,7 @@ ThemeData buildAppTheme() {
         final selected = states.contains(WidgetState.selected);
         return IconThemeData(
           color: selected ? AppColors.ink : AppColors.muted,
-          size: 24,
+          size: 20,
         );
       }),
     ),

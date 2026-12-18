@@ -53,6 +53,10 @@ final monthSpendsProvider =
   return ref.watch(databaseProvider).watchSpendsForMonth(normalizeMonth(month));
 });
 
+final spendCategoriesProvider = StreamProvider<List<String>>((ref) {
+  return ref.watch(databaseProvider).watchSpendCategories();
+});
+
 final loansProvider = StreamProvider<List<LoanWithInstallments>>((ref) {
   return ref.watch(databaseProvider).watchLoansWithInstallments();
 });

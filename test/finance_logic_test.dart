@@ -4,6 +4,8 @@ import 'package:finance_tracker/core/money.dart';
 import 'package:finance_tracker/data/database.dart';
 import 'package:finance_tracker/data/excel_backup.dart';
 import 'package:finance_tracker/domain/savings_calculator.dart';
+import 'package:finance_tracker/domain/spend_category.dart';
+import 'package:finance_tracker/ui/widgets/calculator_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -634,6 +636,54 @@ void main() {
       expect(result.loansCount, 1);
       expect(result.installmentsCount, 2);
       expect(result.savingsCount, 1);
+    });
+  });
+
+  group('CalculatorEngine', () {
+    test('handles +, -, ×, ÷, decimals, chaining, and divide-by-zero', () {
+      final calc = CalculatorEngine();
+      calc
+        ..inputDigit('1')
+        ..inputDigit('2')
+        ..inputOperator('+')
+        ..inputDigit('8')
+        ..evaluate();
+      expect(calc.display, '20');
+
+      calc
+        ..inputOperator('−')
+        ..inputDigit('5')
+        ..inputOperator('×')
+        ..inputDigit('3')
+        ..evaluate();
+      expect(calc.display, '45');
+
+      calc
+        ..inputOperator('÷')
+        ..inputDigit('2')
+        ..evaluate();
+      expect(calc.display, '22.5');
+
+      calc
+        ..inputOperator('÷')
+        ..inputDigit('0')
+        ..evaluate();
+      expect(calc.display, 'Error');
+
+      calc.clear();
+      expect(calc.display, '0');
+    });
+  });
+
+  group('SpendCategory custom categories', () {
+    test('normalizes built-ins, preserves custom names, and merges cleanly', () {
+      expect(SpendCategory.normalizeStorage('Food'), 'food');
+      expect(SpendCategory.normalizeStorage('  Travel  '), 'Travel');
+      expect(SpendCategory.labelFor('food'), 'Food');
+      expect(SpendCategory.labelFor('Travel'), 'Travel');
+
+      final merged = SpendCategory.mergeCategories(['food', 'Travel', 'travel', 'Gym']);
+      expect(merged, ['fuel', 'food', 'snacks', 'bills', 'misc', 'Travel', 'Gym']);
     });
   });
 }

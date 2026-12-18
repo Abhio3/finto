@@ -98,7 +98,7 @@ Future<Uint8List> exportDatabaseToExcelBytes(AppDatabase db) async {
         [
           IntCellValue(s.id),
           _textCell(s.title),
-          _textCell(SpendCategory.fromStorage(s.category).label),
+          _textCell(SpendCategory.labelFor(s.category)),
           _numCell(s.amountPaise),
           BoolCellValue(s.isRecurring),
           _textCell(_dtFmt.format(s.spentAt)),
@@ -582,13 +582,8 @@ Future<ExcelImportResult> importExcelBytesIntoDatabase(
         final title = _clampLen(_cellStr(_col(row, headers, 'title')), 120);
         final amount = _cellPaise(_col(row, headers, 'amount_inr'));
         if (title.isEmpty || amount == null) continue;
-        final rawCat = _cellStr(_col(row, headers, 'category')).toLowerCase();
-        final cat = SpendCategory.values
-            .firstWhere(
-              (c) => c.storageValue == rawCat || c.label.toLowerCase() == rawCat,
-              orElse: () => SpendCategory.misc,
-            )
-            .storageValue;
+        final rawCat = _clampLen(_cellStr(_col(row, headers, 'category')), 40);
+        final cat = SpendCategory.normalizeStorage(rawCat);
         final isRecurring =
             _cellBool(_col(row, headers, 'is_recurring'), fallback: false);
         final spentAt =

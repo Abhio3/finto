@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../core/money.dart';
+import '../domain/spend_category.dart';
 
 part 'database.g.dart';
 
@@ -290,6 +291,12 @@ class AppDatabase extends _$AppDatabase {
               (t.isRecurring.equals(true) & t.spentAt.isSmallerThanValue(end)))
           ..orderBy([(t) => OrderingTerm.desc(t.spentAt), (t) => OrderingTerm.desc(t.id)]))
         .watch();
+  }
+
+  Stream<List<String>> watchSpendCategories() {
+    return select(spends)
+        .watch()
+        .map((rows) => SpendCategory.mergeCategories(rows.map((r) => r.category)));
   }
 
   Future<int> addSpend({

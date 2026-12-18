@@ -172,6 +172,60 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Lunch'), findsWidgets);
 
+      // Create a custom spend category ("Travel") from the Add Spend sheet and verify it tracks properly
+      await tester.tap(find.descendant(of: navBar, matching: find.text('Dashboard')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byTooltip('Add spend'), -200);
+      await tester.ensureVisible(find.byTooltip('Add spend'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add spend'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'What did you spend on?'),
+        'Metro',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Amount (₹)'),
+        '100',
+      );
+      await tester.tap(find.text('New'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Category name'),
+        'Travel',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Travel'), findsOneWidget);
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Metro'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Travel'), 200);
+      expect(find.text('Travel'), findsWidgets);
+
+      // Tap Calc in bottom nav: opens calculator bottom sheet over the same Dashboard screen
+      await tester.tap(find.descendant(of: navBar, matching: find.text('Calc')));
+      await tester.pumpAndSettle();
+      expect(find.text('Calculator'), findsOneWidget);
+
+      await tester.tap(find.text('7'));
+      await tester.tap(find.text('×'));
+      await tester.tap(find.text('8'));
+      await tester.tap(find.text('='));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('calculator_display'))).data,
+        '56',
+      );
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Calculator'), findsNothing);
+      // Still on Dashboard screen (same screen underneath)
+      expect(find.text('Categories'), findsOneWidget);
+
       // Unmount ProviderScope, flush Drift's stream-close timer, and close DB before invariant check.
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 100));
