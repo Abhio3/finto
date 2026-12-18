@@ -34,9 +34,11 @@
 |------|----------------|
 | **Dashboard** | Time-aware greeting, monthly spending hero card with `Income` & `Balance`, daily bar chart, savings/loan summaries, recent spends with quick `+` add, and category breakdown (`Fuel`, `Food`, `Snacks`, `Bills`, `Misc` + `Loans` & `Savings`) |
 | **Income** | Add, edit/upgrade, or delete multiple incomes—either **Standard (Monthly)** recurring or **One-time (Specific Month)** |
-| **Spends** | Inline & modal spend entry with category tags (`Fuel`, `Food`, `Snacks`, `Bills`, `Misc`), optional **Recurring every month** toggle, swipeable past/upcoming months, and edit/delete with undo |
+| **Spends** | Inline & modal spend entry with built-in (`Fuel`, `Food`, `Snacks`, `Bills`, `Misc`) and **custom user-created categories**, optional **Recurring every month** toggle, swipeable past/upcoming months, and edit/delete with undo |
 | **Loans** | Monthly EMI schedules (`From month` to `To month`, due day-of-month), tap-to-toggle **Paid / Pending** history, non-destructive loan editing (preserves paid months), and Active vs. Past loans |
-| **Savings** | Track **Personal Bank**, **RD**, **FD** (returns & progress projections), and **Gold** (principal + top-ups without return/frequency fields) |
+| **Savings** | Track **Personal Bank**, **RD**, **FD** (returns & progress projections), and **Gold** with recurring installment schedules (`Paid` / `Pending`), top-ups, and frequency-aware duration auto-calculation |
+| **Calculator** | In-built quick calculator (`Calc` tab) that pops up as a bottom sheet over any active screen with `+`, `−`, `×`, `÷`, `%`, and one-tap result copy |
+| **Backup & Migration** | 1-tap full **Excel (`.xlsx`)** export, import, and sample template to migrate spends, incomes, loans, and savings cleanly to a new phone |
 
 ---
 
@@ -45,8 +47,10 @@
 - **100% Offline & Private** — no login, no server, no telemetry, and no SMS/bank-account permissions
 - **Indian Rupee (`₹`) Native** — exact integer paise storage with `en_IN` formatting (`₹1,23,456`)
 - **Income vs. Spending Balance** — monthly spends subtract cleanly from standard and month-specific incomes
-- **Categorized & Recurring Spends** — tag spends as `Fuel`, `Food`, `Snacks`, `Bills`, or `Misc`, and mark monthly recurring bills to carry forward automatically
-- **Safe Local Upgrades** — non-destructive Drift SQLite schema migrations (`v1` → `v3`) keep existing records intact across app updates
+- **Categorized & Recurring Spends** — use built-in tags (`Fuel`, `Food`, `Snacks`, `Bills`, `Misc`) or create your own custom categories, and mark monthly recurring bills to carry forward automatically
+- **In-Built Calculator** — pop up a clean calculator from the bottom navigation bar on any screen without losing your place
+- **Excel (`.xlsx`) Backup & Phone Migration** — export all records, download a sample template, or import from `.xlsx` when switching devices
+- **Safe Local Upgrades** — non-destructive Drift SQLite schema migrations (`v1` → `v4`) keep existing records intact across app updates
 - **Editorial Minimal UI** — clean cards, hairline borders, tabular numerals, and subtle charts
 
 ---
@@ -64,9 +68,9 @@ Planned open-source roadmap (contributions welcome):
 
 ## Install Android APK
 
-Download the latest Android APK directly from **[GitHub Releases](https://github.com/Abhio3/finto/releases/tag/App)** (or check [Latest Release](https://github.com/Abhio3/finto/releases/latest)).
+Download the latest Android APK directly from **[GitHub Releases](https://github.com/Abhio3/finto/releases/latest)**.
 
-1. On your Android phone, open **[Finto Release (`App`)](https://github.com/Abhio3/finto/releases/tag/App)** and download the `.apk` asset under **Assets**.
+1. On your Android phone, open **[Latest Release](https://github.com/Abhio3/finto/releases/latest)** and download the `.apk` asset under **Assets**.
 2. Open the downloaded `.apk` file and allow **Install unknown apps** for your browser or file manager when prompted.
 3. Tap **Install** (or **Update** if Finto is already installed).
 
