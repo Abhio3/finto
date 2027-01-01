@@ -23,6 +23,7 @@ class DashboardScreen extends ConsumerWidget {
     final monthSpendsAsync = ref.watch(currentMonthSpendsProvider);
     final monthIncomesAsync = ref.watch(currentMonthIncomesProvider);
     final monthSavedPaise = ref.watch(monthSavingsOutflowProvider(currentMonth));
+    final monthLoanPaidPaise = ref.watch(monthLoanOutflowProvider(currentMonth));
     final recentSpendsAsync = ref.watch(recentSpendsProvider);
     final loansAsync = ref.watch(loansProvider);
     final savingsAsync = ref.watch(savingsTotalsProvider);
@@ -72,12 +73,13 @@ class DashboardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
 
-          // Monthly Balance Hero Card (Income - Spends - Savings)
+          // Monthly Balance Hero Card (Income - Spends - Savings - Paid Loans)
           _MonthlyBalanceHeroCard(
             month: currentMonth,
             spendsAsync: monthSpendsAsync,
             incomesAsync: monthIncomesAsync,
             savedPaise: monthSavedPaise,
+            loanPaidPaise: monthLoanPaidPaise,
             onTap: () => ref.read(navIndexProvider.notifier).setIndex(1),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -103,7 +105,7 @@ class DashboardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
 
-          // Recent 3 Spends + Plus Button next to it
+          // Recent 3 Spends + full-width oval Add Spend button below
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -115,61 +117,37 @@ class DashboardScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: recentSpendsAsync.when(
-                  loading: () => const Padding(
-                    padding: EdgeInsets.all(AppSpacing.lg),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                  error: (e, _) =>
-                      _EmptyCard(message: 'Could not load spends: $e'),
-                  data: (spends) {
-                    if (spends.isEmpty) {
-                      return const _EmptyCard(
-                        message: 'No spends recorded yet. Tap + to log one.',
-                      );
-                    }
-                    return Card(
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < spends.length; i++) ...[
-                            if (i > 0) const Divider(height: 1),
-                            _RecentSpendRow(spend: spends[i]),
-                          ],
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Tooltip(
-                  message: 'Add spend',
-                  child: Material(
-                    color: AppColors.primary,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      onTap: () => showSpendSheet(context),
-                      customBorder: const CircleBorder(),
-                      child: const SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Icon(
-                          Icons.add,
-                          color: AppColors.onPrimary,
-                          size: 24,
-                        ),
-                      ),
-                    ),
+          recentSpendsAsync.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.all(AppSpacing.lg),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (e, _) => _EmptyCard(message: 'Could not load spends: $e'),
+            data: (spends) {
+              if (spends.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Card(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < spends.length; i++) ...[
+                        if (i > 0) const Divider(height: 1),
+                        _RecentSpendRow(spend: spends[i]),
+                      ],
+                    ],
                   ),
                 ),
-              ),
-            ],
+              );
+            },
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () => showSpendSheet(context),
+              style: FilledButton.styleFrom(shape: const StadiumBorder()),
+              icon: const Icon(Icons.add),
+              label: const Text('Add Spend'),
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
 
@@ -230,6 +208,7 @@ class _MonthlyBalanceHeroCard extends StatelessWidget {
     required this.spendsAsync,
     required this.incomesAsync,
     required this.savedPaise,
+    required this.loanPaidPaise,
     required this.onTap,
   });
 
@@ -237,6 +216,7 @@ class _MonthlyBalanceHeroCard extends StatelessWidget {
   final AsyncValue<List<Spend>> spendsAsync;
   final AsyncValue<List<Income>> incomesAsync;
   final int savedPaise;
+  final int loanPaidPaise;
   final VoidCallback onTap;
 
   @override
@@ -266,7 +246,8 @@ class _MonthlyBalanceHeroCard extends StatelessWidget {
               final incomes = incomesAsync.value ?? const <Income>[];
               final incomePaise =
                   incomes.fold<int>(0, (sum, inc) => sum + inc.amountPaise);
-              final remainingPaise = incomePaise - spentPaise - savedPaise;
+              final remainingPaise =
+                  incomePaise - spentPaise - savedPaise - loanPaidPaise;
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,7 +280,9 @@ class _MonthlyBalanceHeroCard extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    'Spent ${formatInr(spentPaise)}  •  Saved ${formatInr(savedPaise)}  •  Income ${formatInr(incomePaise)}',
+                    'Spent ${formatInr(spentPaise)}  •  Saved ${formatInr(savedPaise)}'
+                    '${loanPaidPaise > 0 ? '  •  Loans ${formatInr(loanPaidPaise)}' : ''}'
+                    '  •  Income ${formatInr(incomePaise)}',
                     style: AppTypography.caption.copyWith(
                       fontSize: 12,
                       color: AppColors.onPrimary.withValues(alpha: 0.78),

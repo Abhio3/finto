@@ -2,6 +2,8 @@ import 'package:drift/native.dart';
 import 'package:finance_tracker/data/database.dart';
 import 'package:finance_tracker/main.dart';
 import 'package:finance_tracker/state/providers.dart';
+import 'package:finance_tracker/ui/screens/daily_spends_screen.dart';
+import 'package:finance_tracker/ui/screens/dashboard_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,8 +51,12 @@ void main() {
       expect(find.descendant(of: navBar, matching: find.text('Loans')), findsOneWidget);
       expect(find.descendant(of: navBar, matching: find.text('Savings')), findsOneWidget);
 
-      // Plus button next to Recent Spends adds a recurring Food spend
-      await tester.tap(find.byTooltip('Add spend'));
+      // Oval Add Spend button below Recent Spends adds a recurring Food spend
+      final dashboardAddSpend = find.descendant(
+        of: find.byType(DashboardScreen),
+        matching: find.widgetWithText(FilledButton, 'Add Spend'),
+      );
+      await tester.tap(dashboardAddSpend);
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -165,9 +171,20 @@ void main() {
       expect(find.text('₹11,750'), findsOneWidget);
       expect(find.text('Spent ₹250  •  Saved ₹8,000  •  Income ₹20,000'), findsOneWidget);
 
-      // Switch to Spends and verify recurring spend appears in next month too
+      // Switch to Spends, verify sticky Add Spend button opens bottom sheet, and check next month
       await tester.tap(find.descendant(of: navBar, matching: find.text('Spends')));
       await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DailySpendsScreen),
+          matching: find.widgetWithText(FilledButton, 'Add Spend'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('What did you spend on?'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.byTooltip('Next month'));
       await tester.pumpAndSettle();
       expect(find.text('Lunch'), findsWidgets);
@@ -175,10 +192,19 @@ void main() {
       // Create a custom spend category ("Travel") from the Add Spend sheet and verify it tracks properly
       await tester.tap(find.descendant(of: navBar, matching: find.text('Dashboard')));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.byTooltip('Add spend'), -200);
-      await tester.ensureVisible(find.byTooltip('Add spend'));
+      await tester.scrollUntilVisible(
+        dashboardAddSpend,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(DashboardScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.ensureVisible(dashboardAddSpend);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Add spend'));
+      await tester.tap(dashboardAddSpend);
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextFormField, 'What did you spend on?'),
@@ -225,6 +251,42 @@ void main() {
       expect(find.text('Calculator'), findsNothing);
       // Still on Dashboard screen (same screen underneath)
       expect(find.text('Categories'), findsOneWidget);
+
+      // Switch to Loans, add a ₹3,000/mo loan, mark first EMI Paid, and verify Balance deducts it
+      await tester.tap(find.descendant(of: navBar, matching: find.text('Loans')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Add Loan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Due date (day of month)'), findsOneWidget);
+      expect(find.byIcon(Icons.calendar_today_outlined), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'What are you paying for?'),
+        'Phone EMI',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Amount (₹)'),
+        '3000',
+      );
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save Loan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Loan'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text('Pending').first, 150);
+      await tester.ensureVisible(find.text('Pending').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pending').first);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.descendant(of: navBar, matching: find.text('Dashboard')));
+      await tester.pumpAndSettle();
+      // Balance = 20000 - 350 (Lunch 250 + Metro 100) - 8000 (Gold) - 3000 (Loan EMI) = ₹8,650
+      await tester.scrollUntilVisible(find.text('₹8,650'), -200);
+      expect(find.text('₹8,650'), findsOneWidget);
+      expect(
+        find.text('Spent ₹350  •  Saved ₹8,000  •  Loans ₹3,000  •  Income ₹20,000'),
+        findsOneWidget,
+      );
 
       // Unmount ProviderScope, flush Drift's stream-close timer, and close DB before invariant check.
       await tester.pumpWidget(const SizedBox.shrink());

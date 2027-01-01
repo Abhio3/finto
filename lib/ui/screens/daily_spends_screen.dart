@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -24,15 +23,7 @@ class _DailySpendsScreenState extends ConsumerState<DailySpendsScreen> {
   static const int _totalPages = _maxMonthsBack + _maxMonthsAhead + 1;
 
   late final PageController _pageController;
-  final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _amountController = TextEditingController();
-
-  String _category = SpendCategory.misc.storageValue;
-  String? _draftCustomCategory;
-  bool _isRecurring = false;
   int _pageIndex = _maxMonthsBack;
-  bool _saving = false;
 
   DateTime get _currentMonth => normalizeMonth(DateTime.now());
 
@@ -50,39 +41,16 @@ class _DailySpendsScreenState extends ConsumerState<DailySpendsScreen> {
   @override
   void dispose() {
     _pageController.dispose();
-    _nameController.dispose();
-    _amountController.dispose();
     super.dispose();
   }
 
-  Future<void> _submitQuickSpend() async {
-    if (!_formKey.currentState!.validate() || _saving) return;
-    final paise = parseInrToPaise(_amountController.text)!;
-    setState(() => _saving = true);
-    try {
-      final db = ref.read(databaseProvider);
-      final targetMonth = _monthAtPage(_pageIndex);
-      final now = DateTime.now();
-      final spentAt = _pageIndex == _maxMonthsBack
-          ? now
-          : clampDayInMonth(targetMonth.year, targetMonth.month, now.day);
-      await db.addSpend(
-        title: _nameController.text,
-        amountPaise: paise,
-        category: _category,
-        isRecurring: _isRecurring,
-        spentAt: spentAt,
-      );
-      _nameController.clear();
-      _amountController.clear();
-      setState(() {
-        _isRecurring = false;
-        _category = SpendCategory.misc.storageValue;
-      });
-      if (mounted) FocusScope.of(context).unfocus();
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+  void _openAddSpend() {
+    final targetMonth = _monthAtPage(_pageIndex);
+    final now = DateTime.now();
+    final spentAt = _pageIndex == _maxMonthsBack
+        ? now
+        : clampDayInMonth(targetMonth.year, targetMonth.month, now.day);
+    showSpendSheet(context, initialSpentAt: spentAt);
   }
 
   void _goToPage(int page) {
@@ -94,175 +62,14 @@ class _DailySpendsScreenState extends ConsumerState<DailySpendsScreen> {
     );
   }
 
-  Future<void> _addCustomCategory() async {
-    final created = await promptCustomSpendCategory(context);
-    if (created == null || !mounted) return;
-    setState(() {
-      _draftCustomCategory = created;
-      _category = created;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final activeMonth = _monthAtPage(_pageIndex);
-    final baseCategories = ref.watch(spendCategoriesProvider).value ??
-        [for (final c in SpendCategory.values) c.storageValue];
-    final categories = SpendCategory.mergeCategories([
-      ...baseCategories,
-      _category,
-      ?_draftCustomCategory,
-    ]);
 
     return SafeArea(
       child: Column(
         children: [
-          // Inline Add Spend Form (Name + Amount + Category + Recurring)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.md,
-              AppSpacing.md,
-              AppSpacing.xs,
-            ),
-            child: Card(
-              color: AppColors.surfaceSoft,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text('Add Spend', style: AppTypography.labelMd),
-                      const SizedBox(height: AppSpacing.xs),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: TextFormField(
-                              controller: _nameController,
-                              maxLength: 120,
-                              textCapitalization: TextCapitalization.sentences,
-                              textInputAction: TextInputAction.next,
-                              decoration: const InputDecoration(
-                                labelText: 'Name',
-                                hintText: 'Coffee, Fuel...',
-                                counterText: '',
-                              ),
-                              validator: (v) =>
-                                  (v == null || v.trim().isEmpty) ? 'Required' : null,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Expanded(
-                            flex: 2,
-                            child: TextFormField(
-                              controller: _amountController,
-                              keyboardType: const TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
-                              inputFormatters: [
-                                FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
-                              ],
-                              textInputAction: TextInputAction.done,
-                              onFieldSubmitted: (_) => _submitQuickSpend(),
-                              decoration: const InputDecoration(
-                                labelText: 'Amount',
-                                prefixText: '₹',
-                              ),
-                              validator: (v) =>
-                                  parseInrToPaise(v ?? '') == null ? 'Invalid' : null,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          SizedBox(
-                            height: 48,
-                            child: FilledButton(
-                              onPressed: _saving ? null : _submitQuickSpend,
-                              style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.md,
-                                ),
-                              ),
-                              child: const Text('Save'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (final c in categories) ...[
-                              Builder(
-                                builder: (context) {
-                                  final selected =
-                                      _category.toLowerCase() == c.toLowerCase();
-                                  return ChoiceChip(
-                                    label: Text(SpendCategory.labelFor(c)),
-                                    selected: selected,
-                                    checkmarkColor: AppColors.ink,
-                                    selectedColor: AppColors.signatureYellow,
-                                    labelStyle: TextStyle(
-                                      color: AppColors.ink,
-                                      fontWeight: selected
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                    ),
-                                    visualDensity: VisualDensity.compact,
-                                    onSelected: (_) =>
-                                        setState(() => _category = c),
-                                  );
-                                },
-                              ),
-                              const SizedBox(width: AppSpacing.xs),
-                            ],
-                            ActionChip(
-                              avatar: const Icon(
-                                Icons.add,
-                                size: 16,
-                                color: AppColors.onPrimary,
-                              ),
-                              label: const Text(
-                                'New',
-                                style: TextStyle(color: AppColors.onPrimary),
-                              ),
-                              backgroundColor: AppColors.primary,
-                              side: BorderSide.none,
-                              visualDensity: VisualDensity.compact,
-                              onPressed: _addCustomCategory,
-                            ),
-                          ],
-                        ),
-                      ),
-                      InkWell(
-                        onTap: () => setState(() => _isRecurring = !_isRecurring),
-                        borderRadius: BorderRadius.circular(AppRadii.sm),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Checkbox(
-                              value: _isRecurring,
-                              visualDensity: VisualDensity.compact,
-                              onChanged: (v) =>
-                                  setState(() => _isRecurring = v ?? false),
-                            ),
-                            const Text(
-                              'Recurring every month',
-                              style: AppTypography.caption,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          const SizedBox(height: AppSpacing.xs),
 
           // Month switcher (supports past & upcoming months)
           Padding(
@@ -310,6 +117,27 @@ class _DailySpendsScreenState extends ConsumerState<DailySpendsScreen> {
               ),
             ),
           ),
+
+          // Sticky Add Spend bar above the bottom navigation
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xs,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
+            decoration: const BoxDecoration(
+              color: AppColors.canvas,
+              border: Border(top: BorderSide(color: AppColors.hairline)),
+            ),
+            child: FilledButton.icon(
+              onPressed: _openAddSpend,
+              style: FilledButton.styleFrom(shape: const StadiumBorder()),
+              icon: const Icon(Icons.add),
+              label: const Text('Add Spend'),
+            ),
+          ),
         ],
       ),
     );
@@ -326,6 +154,7 @@ class _MonthSpendsPage extends ConsumerWidget {
     final spendsAsync = ref.watch(monthSpendsProvider(month));
     final incomesAsync = ref.watch(monthIncomesProvider(month));
     final savedPaise = ref.watch(monthSavingsOutflowProvider(month));
+    final loanPaidPaise = ref.watch(monthLoanOutflowProvider(month));
 
     return spendsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -336,7 +165,8 @@ class _MonthSpendsPage extends ConsumerWidget {
         final incomes = incomesAsync.value ?? const <Income>[];
         final incomePaise =
             incomes.fold<int>(0, (sum, item) => sum + item.amountPaise);
-        final remainingPaise = incomePaise - totalPaise - savedPaise;
+        final remainingPaise =
+            incomePaise - totalPaise - savedPaise - loanPaidPaise;
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(
@@ -373,7 +203,8 @@ class _MonthSpendsPage extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
-                      'Income ${formatInr(incomePaise)}  •  Saved ${formatInr(savedPaise)}  •  Balance ${formatInr(remainingPaise)}',
+                      'Income ${formatInr(incomePaise)}  •  Saved ${formatInr(savedPaise)}'
+                      '${loanPaidPaise > 0 ? '  •  Loans ${formatInr(loanPaidPaise)}' : ''}  •  Balance ${formatInr(remainingPaise)}',
                       style: AppTypography.caption.copyWith(
                         color: remainingPaise < 0
                             ? AppColors.signatureCoral

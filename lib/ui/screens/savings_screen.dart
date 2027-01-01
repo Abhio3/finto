@@ -621,19 +621,6 @@ class _SavingsPlanSheetState extends ConsumerState<_SavingsPlanSheet> {
         SavingsFrequency.oneTime => 'Duration',
       };
 
-  DateTime _calculateEndDate(DateTime start, SavingsFrequency freq, int count) {
-    final steps = count - 1;
-    return switch (freq) {
-      SavingsFrequency.oneTime => start,
-      SavingsFrequency.daily => start.add(Duration(days: steps)),
-      SavingsFrequency.weekly => start.add(Duration(days: steps * 7)),
-      SavingsFrequency.monthly =>
-        clampDayInMonth(start.year, start.month + steps, start.day),
-      SavingsFrequency.yearly =>
-        clampDayInMonth(start.year + steps, start.month, start.day),
-    };
-  }
-
   void _syncEndDateFromDuration(String raw) {
     final count = int.tryParse(raw.trim());
     if (count == null || count < 1 || count > 600) {
@@ -646,7 +633,7 @@ class _SavingsPlanSheetState extends ConsumerState<_SavingsPlanSheet> {
       return;
     }
     setState(() {
-      _endDate = _calculateEndDate(_startDate, _frequency, count);
+      _endDate = calculateSavingsEndDate(_startDate, _frequency, count);
       _dateError = null;
     });
   }
@@ -665,7 +652,7 @@ class _SavingsPlanSheetState extends ConsumerState<_SavingsPlanSheet> {
         _startDate = picked;
         final count = int.tryParse(_durationController.text.trim());
         if (count != null && count >= 1 && count <= 600) {
-          _endDate = _calculateEndDate(_startDate, _frequency, count);
+          _endDate = calculateSavingsEndDate(_startDate, _frequency, count);
         }
       } else {
         _endDate = picked;

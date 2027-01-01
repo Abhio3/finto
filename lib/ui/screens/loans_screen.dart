@@ -375,6 +375,20 @@ class _LoanSheetState extends ConsumerState<_LoanSheet> {
     super.dispose();
   }
 
+  Future<void> _pickDueDay() async {
+    final initial = clampDayInMonth(_fromMonth.year, _fromMonth.month, _dueDay);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2000, 1, 1),
+      lastDate: DateTime(2100, 12, 31),
+      helpText: 'Select due date',
+    );
+    if (picked != null && mounted) {
+      setState(() => _dueDay = picked.day);
+    }
+  }
+
   Future<void> _pickMonth({required bool isFrom}) async {
     final initial = isFrom ? _fromMonth : _toMonth;
     final selected = await showMonthYearPicker(context, initial);
@@ -490,16 +504,27 @@ class _LoanSheetState extends ConsumerState<_LoanSheet> {
                     parseInrToPaise(v ?? '') == null ? 'Enter a valid amount > 0' : null,
               ),
               const SizedBox(height: AppSpacing.sm),
-              DropdownButtonFormField<int>(
-                initialValue: _dueDay,
-                decoration: const InputDecoration(labelText: 'Due date (day of month)'),
-                items: [
-                  for (var d = 1; d <= 31; d++)
-                    DropdownMenuItem(value: d, child: Text('Day $d of every month')),
-                ],
-                onChanged: (v) {
-                  if (v != null) setState(() => _dueDay = v);
-                },
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: _pickDueDay,
+                  child: Row(
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Due date (day of month)',
+                            style: AppTypography.caption,
+                          ),
+                          Text('Day $_dueDay of every month'),
+                        ],
+                      ),
+                      const Spacer(),
+                      const Icon(Icons.calendar_today_outlined, size: 18),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: AppSpacing.sm),
               Row(
