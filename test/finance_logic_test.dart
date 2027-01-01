@@ -459,6 +459,13 @@ void main() {
         isRecurring: false,
         spentAt: DateTime(2026, 12, 14, 7, 30),
       );
+      await sourceDb.addSpend(
+        title: 'Metro',
+        amountPaise: 10000,
+        category: 'Travel',
+        isRecurring: false,
+        spentAt: DateTime(2026, 12, 14, 8, 30),
+      );
       await sourceDb.createLoanWithInstallments(
         title: 'Phone EMI',
         amountPaise: 200000,
@@ -489,7 +496,7 @@ void main() {
         replaceExisting: true,
       );
       expect(result.incomesCount, 1);
-      expect(result.spendsCount, 1);
+      expect(result.spendsCount, 2);
       expect(result.loansCount, 1);
       expect(result.installmentsCount, 2);
       expect(result.savingsCount, 1);
@@ -504,6 +511,9 @@ void main() {
       final restoredSavings = await targetDb.getAllSavingsPlansWithTopUps();
       expect(restoredSavings.first.installments.length, 12);
       expect(restoredSavings.first.paidCount, 0);
+
+      final restoredSpends = await targetDb.getAllSpendsList();
+      expect(restoredSpends.map((s) => s.category), contains('Travel'));
     });
 
     test('savings plan generates installments, toggles paid, and preserves paid on edit', () async {
@@ -684,6 +694,56 @@ void main() {
 
       final merged = SpendCategory.mergeCategories(['food', 'Travel', 'travel', 'Gym']);
       expect(merged, ['fuel', 'food', 'snacks', 'bills', 'misc', 'Travel', 'Gym']);
+    });
+  });
+
+  group('Loan outflow calculation', () {
+    test('counts only paid loan EMIs for the target month', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final now = DateTime.now();
+      final thisMonth = DateTime(now.year, now.month, 1);
+      final nextMonth = DateTime(now.year, now.month + 1, 1);
+
+      await db.createLoanWithInstallments(
+        title: 'Bike EMI',
+        amountPaise: 300000,
+        dueDay: 5,
+        fromMonth: thisMonth,
+        toMonth: nextMonth,
+      );
+
+      var loans = await db.watchLoansWithInstallments().first;
+      expect(computeLoanOutflowForMonth(loans, thisMonth), 0);
+
+      // Mark current month's installment as paid
+      await db.toggleInstallmentPaid(loans.first.installments.first);
+      loans = await db.watchLoansWithInstallments().first;
+      expect(computeLoanOutflowForMonth(loans, thisMonth), 300000);
+      expect(computeLoanOutflowForMonth(loans, nextMonth), 0);
+    });
+  });
+
+  group('Savings duration end date calculation', () {
+    test('computes inclusive end dates for daily, weekly, monthly, and yearly', () {
+      final start = DateTime(2024, 2, 29);
+      expect(
+        calculateSavingsEndDate(start, SavingsFrequency.daily, 10),
+        DateTime(2024, 3, 9),
+      );
+      expect(
+        calculateSavingsEndDate(start, SavingsFrequency.weekly, 4),
+        DateTime(2024, 3, 21),
+      );
+      expect(
+        calculateSavingsEndDate(DateTime(2026, 12, 14), SavingsFrequency.monthly, 12),
+        DateTime(2027, 11, 14),
+      );
+      expect(
+        calculateSavingsEndDate(start, SavingsFrequency.yearly, 2),
+        DateTime(2025, 2, 28),
+      );
     });
   });
 }

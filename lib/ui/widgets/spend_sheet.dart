@@ -12,6 +12,7 @@ import '../../state/providers.dart';
 Future<void> showSpendSheet(
   BuildContext context, {
   Spend? existing,
+  DateTime? initialSpentAt,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -21,14 +22,18 @@ Future<void> showSpendSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.lg)),
     ),
-    builder: (ctx) => _SpendSheetContent(existing: existing),
+    builder: (ctx) => _SpendSheetContent(
+      existing: existing,
+      initialSpentAt: initialSpentAt,
+    ),
   );
 }
 
 class _SpendSheetContent extends ConsumerStatefulWidget {
-  const _SpendSheetContent({this.existing});
+  const _SpendSheetContent({this.existing, this.initialSpentAt});
 
   final Spend? existing;
+  final DateTime? initialSpentAt;
 
   @override
   ConsumerState<_SpendSheetContent> createState() => _SpendSheetContentState();
@@ -124,7 +129,7 @@ class _SpendSheetContentState extends ConsumerState<_SpendSheetContent> {
         ? SpendCategory.misc.storageValue
         : SpendCategory.normalizeStorage(e.category);
     _isRecurring = e?.isRecurring ?? false;
-    _spentAt = e?.spentAt ?? DateTime.now();
+    _spentAt = e?.spentAt ?? widget.initialSpentAt ?? DateTime.now();
   }
 
   @override

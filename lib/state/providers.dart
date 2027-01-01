@@ -114,3 +114,8 @@ final monthSavingsOutflowProvider = Provider.family<int, DateTime>((ref, month) 
   final plans = ref.watch(savingsPlansProvider).value ?? const <SavingsPlanWithTopUps>[];
   return computeSavingsOutflowForMonth(plans, normalizeMonth(month));
 });
+
+final monthLoanOutflowProvider = Provider.family<int, DateTime>((ref, month) {
+  final loans = ref.watch(loansProvider).value ?? const <LoanWithInstallments>[];
+  return computeLoanOutflowForMonth(loans, normalizeMonth(month));
+});

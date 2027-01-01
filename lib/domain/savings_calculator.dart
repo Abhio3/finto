@@ -295,3 +295,43 @@ int computeSavingsOutflowForMonth(
 
   return total;
 }
+
+/// Computes total loan EMIs marked Paid for [month].
+int computeLoanOutflowForMonth(
+  List<LoanWithInstallments> loans,
+  DateTime month,
+) {
+  final monthStart = DateTime(month.year, month.month, 1);
+  final monthEnd = DateTime(month.year, month.month + 1, 1);
+  var total = 0;
+
+  for (final loan in loans) {
+    for (final inst in loan.installments) {
+      if (!inst.isPaid) continue;
+      final d = _dateOnly(inst.dueDate);
+      if (!d.isBefore(monthStart) && d.isBefore(monthEnd)) {
+        total += inst.amountPaise;
+      }
+    }
+  }
+
+  return total;
+}
+
+/// Calculates the inclusive end date for [count] periods starting on [start].
+DateTime calculateSavingsEndDate(
+  DateTime start,
+  SavingsFrequency freq,
+  int count,
+) {
+  final steps = count - 1;
+  return switch (freq) {
+    SavingsFrequency.oneTime => start,
+    SavingsFrequency.daily => start.add(Duration(days: steps)),
+    SavingsFrequency.weekly => start.add(Duration(days: steps * 7)),
+    SavingsFrequency.monthly =>
+      clampDayInMonth(start.year, start.month + steps, start.day),
+    SavingsFrequency.yearly =>
+      clampDayInMonth(start.year + steps, start.month, start.day),
+  };
+}

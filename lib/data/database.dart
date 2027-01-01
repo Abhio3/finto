@@ -294,9 +294,13 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Stream<List<String>> watchSpendCategories() {
-    return select(spends)
-        .watch()
-        .map((rows) => SpendCategory.mergeCategories(rows.map((r) => r.category)));
+    final query = selectOnly(spends, distinct: true)
+      ..addColumns([spends.category]);
+    return query.watch().map(
+          (rows) => SpendCategory.mergeCategories(
+            rows.map((r) => r.read(spends.category)!),
+          ),
+        );
   }
 
   Future<int> addSpend({
@@ -503,50 +507,17 @@ class AppDatabase extends _$AppDatabase {
     return dates.isEmpty ? [start] : dates;
   }
 
-  Stream<List<SavingsPlanWithTopUps>> watchSavingsPlans() {
-    final query = select(savingsPlans).join([
-      leftOuterJoin(
+  Stream<List<SavingsPlanWithTopUps>> watchSavingsPlans() async* {
+    yield await getAllSavingsPlansWithTopUps(descendingCreated: true);
+    await for (final _ in tableUpdates(
+      TableUpdateQuery.onAllTables([
+        savingsPlans,
         savingsTopUps,
-        savingsTopUps.planId.equalsExp(savingsPlans.id),
-      ),
-      leftOuterJoin(
         savingsInstallments,
-        savingsInstallments.planId.equalsExp(savingsPlans.id),
-      ),
-    ])
-      ..orderBy([
-        OrderingTerm.desc(savingsPlans.createdAt),
-        OrderingTerm.asc(savingsInstallments.dueDate),
-        OrderingTerm.desc(savingsTopUps.depositedAt),
-      ]);
-
-    return query.watch().map((rows) {
-      final plansMap = <int, SavingsPlan>{};
-      final topUpsMap = <int, Map<int, SavingsTopUp>>{};
-      final instMap = <int, Map<int, SavingsInstallment>>{};
-
-      for (final row in rows) {
-        final plan = row.readTable(savingsPlans);
-        plansMap.putIfAbsent(plan.id, () => plan);
-
-        final topUp = row.readTableOrNull(savingsTopUps);
-        if (topUp != null) {
-          topUpsMap.putIfAbsent(plan.id, () => {})[topUp.id] = topUp;
-        }
-        final inst = row.readTableOrNull(savingsInstallments);
-        if (inst != null) {
-          instMap.putIfAbsent(plan.id, () => {})[inst.id] = inst;
-        }
-      }
-      return [
-        for (final entry in plansMap.entries)
-          SavingsPlanWithTopUps(
-            plan: entry.value,
-            topUps: topUpsMap[entry.key]?.values.toList() ?? const [],
-            installments: instMap[entry.key]?.values.toList() ?? const [],
-          ),
-      ];
-    });
+      ]),
+    )) {
+      yield await getAllSavingsPlansWithTopUps(descendingCreated: true);
+    }
   }
 
   Future<int> createSavingsPlan({
@@ -731,11 +702,22 @@ class AppDatabase extends _$AppDatabase {
     ];
   }
 
-  Future<List<SavingsPlanWithTopUps>> getAllSavingsPlansWithTopUps() async {
-    final allPlans =
-        await (select(savingsPlans)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+  Future<List<SavingsPlanWithTopUps>> getAllSavingsPlansWithTopUps({
+    bool descendingCreated = false,
+  }) async {
+    final allPlans = await (select(savingsPlans)
+          ..orderBy([
+            (t) => descendingCreated
+                ? OrderingTerm.desc(t.createdAt)
+                : OrderingTerm.asc(t.id),
+          ]))
+        .get();
     final allTopUps = await (select(savingsTopUps)
-          ..orderBy([(t) => OrderingTerm.asc(t.depositedAt)]))
+          ..orderBy([
+            (t) => descendingCreated
+                ? OrderingTerm.desc(t.depositedAt)
+                : OrderingTerm.asc(t.depositedAt),
+          ]))
         .get();
     final allInstallments = await (select(savingsInstallments)
           ..orderBy([(t) => OrderingTerm.asc(t.dueDate)]))
